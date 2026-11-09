@@ -1,0 +1,1770 @@
+
+import { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  Compass,
+  MapPin,
+  Menu,
+  Phone,
+  ShieldCheck,
+  TrainFront,
+  BusFront,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Images,
+} from "lucide-react";
+
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+import AdminLogin from "./admin/AdminLogin";
+import ProtectedRoute from "./admin/ProtectedRoute";
+import AdminLayout from "./admin/AdminLayout";
+import AdminDashboard from "./admin/AdminDashboard";
+import ManagePackages from "./admin/ManagePackages";
+import PackageForm from "./admin/PackageForm";
+import ManageEnquiries from "./admin/ManageEnquiries";
+
+const API_BASE = "http://127.0.0.1:8000";
+const TRAVEL_CONTACT_NUMBER = "9880665018";
+const COMPANY_NAME = "SRI GURU VISHWANATHESHWARA TRAVELS";
+
+/* DEVOTIONAL DESTINATION IMAGES */
+
+const gallery = [
+  "https://d34vm3j4h7f97z.cloudfront.net/optimized/2X/3/350a1bf4edd2623969af041eca54692c4183bb40_2_690x458.jpeg",
+  "https://upload.wikimedia.org/wikipedia/commons/f/fa/Badrinath_Temple_-_OCT_2014.jpg",
+  "https://bsmedia.business-standard.com/_media/bs/img/article/2020-03/14/full/1584189416-9849.png",
+  "https://yoglica.com/static/media/arulmigu%20ramanathaswamy%20temple.eb1afa4bcc6a658fa276.webp",
+];
+
+const translations = {
+  en: {
+    language: "Language",
+    home: "Home",
+    about: "About Us",
+    packages: "Pilgrimage Tours",
+    services: "Services",
+    gallery: "Gallery",
+    contact: "Contact",
+    enquireNow: "Plan Your Yatra",
+    brandName: "SRI GURU VISHWANATHESHWARA TRAVELS",
+    brandShort: "SGV TRAVELS",
+    yourJourney: "ॐ A JOURNEY OF FAITH AND DEVOTION ॐ",
+    nextTrip: "Your sacred journey",
+    startsHere: "begins with us",
+    welcomeText:
+      "With the blessings of the Divine, let every journey bring peace to your heart and happiness to your family. Travel with faith, comfort and devotion.",
+    welcomeBlessing:
+      "May every step of your journey be blessed with divine grace.",
+    exploreJourneys: "Explore Sacred Journeys",
+    exploreExperience: "FAITH · DEVOTION · DIVINE EXPERIENCES",
+    discoverAdventure: "DISCOVER SACRED DESTINATIONS",
+    findJourney: "Every pilgrimage",
+    worthTaking: "begins with faith.",
+    heroText:
+      "From ancient temples to holy pilgrimage destinations, we bring you thoughtfully organised journeys filled with devotion, comfort and memorable experiences.",
+    explorePackages: "Explore Tour Packages",
+    findDestination: "YOUR PATH TO SACRED DESTINATIONS",
+    exploreWithSGV: "TRAVEL WITH FAITH",
+    goodCompany:
+      "Sacred destinations. Peaceful journeys. Divine memories.",
+    discoverStory: "Discover Our Story",
+    exploreWithUs: "EXPLORE OUR PILGRIMAGE TOURS",
+    availablePackages: "Discover Our Tour Packages",
+    packagesDescription:
+      "Explore our organised pilgrimage tours and devotional journeys to sacred temples and spiritual destinations.",
+    loadingPackages: "Loading available tour packages...",
+    tryAgain: "Try Again",
+    noPackages:
+      "No tour packages are currently available. Please check back soon or contact us for your pilgrimage plans.",
+    sendEnquiry: "Send an Enquiry",
+    packageImageUnavailable: "Package image unavailable",
+    photo: "photo",
+    packagePrice: "TOUR PACKAGE PRICE",
+    viewDetails: "View Details",
+    aboutSGV: "ABOUT SRI GURU VISHWANATHESHWARA TRAVEL",
+    travelTogether: "Travel with devotion.",
+    discoverMore: "Return with blessings.",
+    aboutText:
+      "At Sri Guru Vishwanatheshwara Travel, we believe that every pilgrimage is more than just a journey. It is an opportunity to seek divine blessings, experience spiritual peace and create beautiful memories with family and fellow devotees. We organise pilgrimage tours with care, comfort and dedication, helping travellers visit sacred temples and spiritual destinations.",
+    getInTouch: "Get in Touch",
+    travelMadeEasier: "YOUR JOURNEY, OUR RESPONSIBILITY",
+    travelAssistance: "Travel Services",
+    servicesDescription:
+      "We are here to make your pilgrimage journey comfortable and convenient, from travel planning to transport assistance.",
+    busBooking: "Bus Booking Assistance",
+    busDescription:
+      "Travel together with family and fellow devotees. Contact our team for bus travel arrangements for your pilgrimage.",
+    trainBooking: "Train Booking Assistance",
+    trainDescription:
+      "Planning a spiritual journey by train? Contact our team for assistance with your railway travel requirements.",
+    sendAnEnquiry: "Send an Enquiry",
+    callNow: "Call Now",
+    transportNote:
+      "Transport services are enquiry-based and subject to availability. This is not a live ticket booking service.",
+    travelInspiration: "SACRED PLACES AND BEAUTIFUL MEMORIES",
+    placesExplore: "Glimpses of Divine Destinations",
+    galleryDescription:
+      "Every temple has a story, every sacred place brings peace, and every pilgrimage creates memories to cherish.",
+    planNextTrip: "BEGIN YOUR PILGRIMAGE",
+    tellUs: "Where would",
+    wantToGo: "you like to seek blessings?",
+    bookingDescription:
+      "Planning a visit to a sacred temple or pilgrimage destination? Share your travel requirements and let our team help organise your journey.",
+    personalAssistance:
+      "Personal assistance from our travel organisers",
+    sendAnEnquiryTitle: "Plan Your Sacred Journey",
+    shareDetails:
+      "Share your details and pilgrimage travel requirements.",
+    yourName: "Your Name",
+    enterName: "Enter your name",
+    phoneNumber: "Phone Number",
+    enterPhone: "Enter your phone number",
+    tourService: "Tour Package / Service",
+    selectPackage: "Select a tour package or service",
+    busTrain: "Bus / Train Assistance",
+    otherEnquiry: "Other Enquiry",
+    travellers: "Number of Travellers",
+    message: "Your Message",
+    travelPlans:
+      "Tell us about your pilgrimage plans, destination or preferred travel dates...",
+    submitting: "Submitting...",
+    submitEnquiry: "Submit Enquiry",
+    enquirySentTo:
+      "Your enquiry will be sent to Sri Guru Vishwanatheshwara Travel.",
+    thankYou: "Thank You!",
+    enquirySuccess:
+      "Your enquiry has been submitted successfully. Our team will contact you soon to help plan your journey.",
+    submitAnother: "Submit Another Enquiry",
+    planJourney: "Your Sacred Journey Awaits",
+    contactText:
+      "May your journey be filled with devotion, peace and divine blessings. Contact us to plan your next pilgrimage.",
+    contactText2:
+      "Share your travel requirements and our team will be happy to assist you.",
+    exploreExperienceRemember:
+      "Travel with Faith. Journey with Devotion. Return with Blessings.",
+    allRights: "All rights reserved.",
+    contactDates: "Contact for dates",
+    contactPrice: "Contact for price",
+    destinationNotSpecified: "Destination not specified",
+    contactDetails: "Contact for details",
+    untitledPackage: "Untitled package",
+    upcoming: "Upcoming",
+    ongoing: "Ongoing",
+    completed: "Completed",
+    packageDetails: "Tour Package Details",
+    contactSGV: "Contact Our Travel Team",
+    packageContact: "Package Contact Number",
+    call: "Call",
+    enquireAboutPackage: "Enquire About This Tour",
+    confirmDetails:
+      "Contact Sri Guru Vishwanatheshwara Travel to confirm tour dates, availability and final pricing.",
+    previousPhoto: "Previous photo",
+    nextPhoto: "Next photo",
+    close: "Close",
+    selectedPackage: "Selected Package",
+    selectedService: "Selected Service",
+    other: "Other Enquiry",
+    busTrainService: "Bus / Train Assistance",
+    unableLoad: "Unable to load tour packages.",
+    invalidData: "Invalid package data received from server.",
+    connectionError: "Could not connect to the packages server.",
+    submitError:
+      "Your enquiry could not be submitted. Please try again.",
+    connectionSubmitError:
+      "Could not connect to Sri Guru Vishwanatheshwara Travel. Please check your connection and try again.",
+    footerTagline: "A JOURNEY OF FAITH AND DEVOTION",
+    footerCountry: "SRI GURU VISHWANATHESHWARA TRAVEL — INDIA",
+    footerBlessing:
+      "May the blessings of the Divine guide every journey.",
+    welcomeSubtitle:
+      "A trusted companion for your sacred journeys.",
+    devotionalLine:
+      "With divine blessings, every destination becomes a beautiful experience.",
+  },
+
+  kn: {
+    language: "ಭಾಷೆ",
+    home: "ಮುಖಪುಟ",
+    about: "ನಮ್ಮ ಬಗ್ಗೆ",
+    packages: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳು",
+    services: "ಸೇವೆಗಳು",
+    gallery: "ಚಿತ್ರಗಳು",
+    contact: "ಸಂಪರ್ಕಿಸಿ",
+    enquireNow: "ಯಾತ್ರೆಗಾಗಿ ವಿಚಾರಿಸಿ",
+    brandName: "ಶ್ರೀ ಗುರು ವಿಶ್ವನಾಥೇಶ್ವರ ಟ್ರಾವೆಲ್ಸ್",
+    brandShort: "SGV TRAVELS",
+    yourJourney: "ॐ ಭಕ್ತಿ ಮತ್ತು ನಂಬಿಕೆಯ ಪವಿತ್ರ ಯಾತ್ರೆ ॐ",
+    nextTrip: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆ",
+    startsHere: "ಇಲ್ಲಿಂದ ಆರಂಭವಾಗಲಿ",
+    welcomeText:
+      "ದೈವಿಕ ಆಶೀರ್ವಾದದೊಂದಿಗೆ ನಿಮ್ಮ ಪ್ರತಿಯೊಂದು ಪ್ರಯಾಣವೂ ಶಾಂತಿ, ಸಂತೋಷ ಮತ್ತು ಸುಂದರ ನೆನಪುಗಳನ್ನು ತರಲಿ. ಭಕ್ತಿ, ನಂಬಿಕೆ ಮತ್ತು ಆರಾಮದಾಯಕ ಪ್ರಯಾಣದೊಂದಿಗೆ ನಮ್ಮ ಜೊತೆ ಸಾಗಿರಿ.",
+    welcomeBlessing:
+      "ನಿಮ್ಮ ಪ್ರತಿಯೊಂದು ಹೆಜ್ಜೆಯ ಮೇಲೂ ದೇವರ ಕೃಪೆ ಇರಲಿ.",
+    exploreJourneys: "ಪವಿತ್ರ ಯಾತ್ರೆಗಳನ್ನು ನೋಡಿ",
+    exploreExperience: "ಭಕ್ತಿ · ನಂಬಿಕೆ · ದೈವಿಕ ಅನುಭವ",
+    discoverAdventure: "ಪವಿತ್ರ ಸ್ಥಳಗಳನ್ನು ಅನ್ವೇಷಿಸಿ",
+    findJourney: "ಪ್ರತಿಯೊಂದು ಪವಿತ್ರ ಯಾತ್ರೆ",
+    worthTaking: "ಭಕ್ತಿಯಿಂದ ಆರಂಭವಾಗುತ್ತದೆ.",
+    heroText:
+      "ಪ್ರಸಿದ್ಧ ದೇವಾಲಯಗಳಿಂದ ಪವಿತ್ರ ಯಾತ್ರಾ ಸ್ಥಳಗಳವರೆಗೆ, ಭಕ್ತಿ, ಆರಾಮ ಮತ್ತು ಸುಂದರ ಅನುಭವಗಳಿಂದ ಕೂಡಿದ ಪ್ರಯಾಣವನ್ನು ನಮ್ಮೊಂದಿಗೆ ಅನುಭವಿಸಿ.",
+    explorePackages: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳನ್ನು ನೋಡಿ",
+    findDestination: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆಯ ತಾಣ",
+    exploreWithSGV: "ಭಕ್ತಿಯೊಂದಿಗೆ ಪ್ರಯಾಣಿಸಿ",
+    goodCompany:
+      "ಪವಿತ್ರ ಸ್ಥಳಗಳು. ನೆಮ್ಮದಿಯ ಪ್ರಯಾಣ. ದೈವಿಕ ನೆನಪುಗಳು.",
+    discoverStory: "ನಮ್ಮ ಬಗ್ಗೆ ತಿಳಿಯಿರಿ",
+    exploreWithUs: "ನಮ್ಮ ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ",
+    availablePackages: "ನಮ್ಮ ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳು",
+    packagesDescription:
+      "ಪವಿತ್ರ ದೇವಾಲಯಗಳು ಮತ್ತು ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳಿಗೆ ನಾವು ಆಯೋಜಿಸಿರುವ ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳನ್ನು ನೋಡಿ.",
+    loadingPackages: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
+    tryAgain: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    noPackages:
+      "ಪ್ರಸ್ತುತ ಯಾವುದೇ ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳು ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಪರಿಶೀಲಿಸಿ ಅಥವಾ ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    sendEnquiry: "ವಿಚಾರಣೆ ಕಳುಹಿಸಿ",
+    packageImageUnavailable: "ಪ್ಯಾಕೇಜ್ ಚಿತ್ರ ಲಭ್ಯವಿಲ್ಲ",
+    photo: "ಚಿತ್ರ",
+    packagePrice: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್ ಬೆಲೆ",
+    viewDetails: "ವಿವರಗಳನ್ನು ನೋಡಿ",
+    aboutSGV: "ಶ್ರೀ ಗುರು ವಿಶ್ವನಾಥೇಶ್ವರ ಟ್ರಾವೆಲ್ಸ್ ಬಗ್ಗೆ",
+    travelTogether: "ಭಕ್ತಿಯೊಂದಿಗೆ ಪ್ರಯಾಣಿಸಿ.",
+    discoverMore: "ದೈವಿಕ ಆಶೀರ್ವಾದದೊಂದಿಗೆ ಮರಳಿ.",
+    aboutText:
+      "ಶ್ರೀ ಗುರು ವಿಶ್ವನಾಥೇಶ್ವರ ಟ್ರಾವೆಲ್ಸ್‌ನಲ್ಲಿ ಪ್ರತಿಯೊಂದು ಯಾತ್ರೆಯೂ ಕೇವಲ ಪ್ರಯಾಣವಲ್ಲ ಎಂದು ನಾವು ನಂಬುತ್ತೇವೆ. ಅದು ದೇವರ ಆಶೀರ್ವಾದ ಪಡೆಯಲು, ಮನಸ್ಸಿಗೆ ಶಾಂತಿ ಕಂಡುಕೊಳ್ಳಲು ಮತ್ತು ಕುಟುಂಬದವರೊಂದಿಗೆ ಸುಂದರ ನೆನಪುಗಳನ್ನು ಸೃಷ್ಟಿಸಲು ಒಂದು ಅವಕಾಶ. ಪವಿತ್ರ ದೇವಾಲಯಗಳು ಮತ್ತು ಧಾರ್ಮಿಕ ಸ್ಥಳಗಳಿಗೆ ಆರಾಮದಾಯಕ ಹಾಗೂ ವ್ಯವಸ್ಥಿತ ಯಾತ್ರೆಗಳನ್ನು ಆಯೋಜಿಸುವುದು ನಮ್ಮ ಉದ್ದೇಶ.",
+    getInTouch: "ಸಂಪರ್ಕಿಸಿ",
+    travelMadeEasier: "ನಿಮ್ಮ ಯಾತ್ರೆ ನಮ್ಮ ಜವಾಬ್ದಾರಿ",
+    travelAssistance: "ನಮ್ಮ ಪ್ರಯಾಣ ಸೇವೆಗಳು",
+    servicesDescription:
+      "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆಯನ್ನು ಆರಾಮದಾಯಕವಾಗಿಸಲು ಪ್ರಯಾಣ ಯೋಜನೆ ಮತ್ತು ಸಾರಿಗೆ ವ್ಯವಸ್ಥೆಯಲ್ಲಿ ನಾವು ಸಹಾಯ ಮಾಡುತ್ತೇವೆ.",
+    busBooking: "ಬಸ್ ಪ್ರಯಾಣ ಸಹಾಯ",
+    busDescription:
+      "ಕುಟುಂಬದವರು ಮತ್ತು ಭಕ್ತರೊಂದಿಗೆ ಒಟ್ಟಿಗೆ ಯಾತ್ರೆ ಮಾಡಿ. ಬಸ್ ಪ್ರಯಾಣದ ವ್ಯವಸ್ಥೆಗಾಗಿ ನಮ್ಮ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    trainBooking: "ರೈಲು ಪ್ರಯಾಣ ಸಹಾಯ",
+    trainDescription:
+      "ರೈಲಿನಲ್ಲಿ ಪವಿತ್ರ ಯಾತ್ರೆ ಮಾಡಲು ಬಯಸುವಿರಾ? ರೈಲು ಪ್ರಯಾಣದ ವ್ಯವಸ್ಥೆಗಾಗಿ ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    sendAnEnquiry: "ವಿಚಾರಣೆ ಕಳುಹಿಸಿ",
+    callNow: "ಈಗ ಕರೆ ಮಾಡಿ",
+    transportNote:
+      "ಸಾರಿಗೆ ಸೇವೆಗಳು ವಿಚಾರಣೆ ಮತ್ತು ಲಭ್ಯತೆಯ ಆಧಾರದ ಮೇಲೆ ಇರುತ್ತವೆ. ಇದು ನೇರ ಟಿಕೆಟ್ ಬುಕ್ಕಿಂಗ್ ಸೇವೆಯಲ್ಲ.",
+    travelInspiration: "ಪವಿತ್ರ ಸ್ಥಳಗಳು ಮತ್ತು ಸುಂದರ ನೆನಪುಗಳು",
+    placesExplore: "ದೈವಿಕ ಸ್ಥಳಗಳ ಸುಂದರ ನೋಟ",
+    galleryDescription:
+      "ಪ್ರತಿಯೊಂದು ದೇವಾಲಯಕ್ಕೂ ತನ್ನದೇ ಆದ ಇತಿಹಾಸವಿದೆ. ಪ್ರತಿಯೊಂದು ಪವಿತ್ರ ಸ್ಥಳವೂ ಮನಸ್ಸಿಗೆ ಶಾಂತಿ ನೀಡುತ್ತದೆ.",
+    planNextTrip: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆಯನ್ನು ಆರಂಭಿಸಿ",
+    tellUs: "ನೀವು ಎಲ್ಲಿಗೆ",
+    wantToGo: "ಯಾತ್ರೆ ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?",
+    bookingDescription:
+      "ಪವಿತ್ರ ದೇವಾಲಯ ಅಥವಾ ಧಾರ್ಮಿಕ ಸ್ಥಳಕ್ಕೆ ಭೇಟಿ ನೀಡಲು ಯೋಜಿಸುತ್ತಿದ್ದೀರಾ? ನಿಮ್ಮ ಪ್ರಯಾಣದ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ನಮ್ಮ ತಂಡವು ಯಾತ್ರೆಯನ್ನು ಯೋಜಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+    personalAssistance:
+      "ನಮ್ಮ ಪ್ರಯಾಣ ಸಂಘಟಕರಿಂದ ವೈಯಕ್ತಿಕ ಸಹಾಯ",
+    sendAnEnquiryTitle: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆಯನ್ನು ಯೋಜಿಸಿ",
+    shareDetails:
+      "ನಿಮ್ಮ ವಿವರಗಳು ಮತ್ತು ಯಾತ್ರೆಯ ಅಗತ್ಯಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ.",
+    yourName: "ನಿಮ್ಮ ಹೆಸರು",
+    enterName: "ನಿಮ್ಮ ಹೆಸರನ್ನು ನಮೂದಿಸಿ",
+    phoneNumber: "ದೂರವಾಣಿ ಸಂಖ್ಯೆ",
+    enterPhone: "ನಿಮ್ಮ ದೂರವಾಣಿ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ",
+    tourService: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್ / ಸೇವೆ",
+    selectPackage: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್ ಅಥವಾ ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    busTrain: "ಬಸ್ / ರೈಲು ಪ್ರಯಾಣ ಸಹಾಯ",
+    otherEnquiry: "ಇತರೆ ವಿಚಾರಣೆ",
+    travellers: "ಪ್ರಯಾಣಿಕರ ಸಂಖ್ಯೆ",
+    message: "ನಿಮ್ಮ ಸಂದೇಶ",
+    travelPlans:
+      "ನಿಮ್ಮ ಯಾತ್ರೆಯ ಯೋಜನೆ, ಸ್ಥಳ ಅಥವಾ ಪ್ರಯಾಣದ ದಿನಾಂಕಗಳನ್ನು ತಿಳಿಸಿ...",
+    submitting: "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...",
+    submitEnquiry: "ವಿಚಾರಣೆ ಸಲ್ಲಿಸಿ",
+    enquirySentTo:
+      "ನಿಮ್ಮ ವಿಚಾರಣೆಯನ್ನು ಶ್ರೀ ಗುರು ವಿಶ್ವನಾಥೇಶ್ವರ ಟ್ರಾವೆಲ್ಸ್‌ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.",
+    thankYou: "ಧನ್ಯವಾದಗಳು!",
+    enquirySuccess:
+      "ನಿಮ್ಮ ವಿಚಾರಣೆ ಯಶಸ್ವಿಯಾಗಿ ಸಲ್ಲಿಸಲಾಗಿದೆ. ನಮ್ಮ ತಂಡವು ಶೀಘ್ರದಲ್ಲೇ ನಿಮ್ಮ ಯಾತ್ರೆಯ ಬಗ್ಗೆ ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+    submitAnother: "ಮತ್ತೊಂದು ವಿಚಾರಣೆ ಸಲ್ಲಿಸಿ",
+    planJourney: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆ ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+    contactText:
+      "ನಿಮ್ಮ ಯಾತ್ರೆಯು ಭಕ್ತಿ, ಶಾಂತಿ ಮತ್ತು ದೈವಿಕ ಆಶೀರ್ವಾದಗಳಿಂದ ಕೂಡಿರಲಿ. ನಿಮ್ಮ ಮುಂದಿನ ಯಾತ್ರೆಯನ್ನು ಯೋಜಿಸಲು ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    contactText2:
+      "ನಿಮ್ಮ ಪ್ರಯಾಣದ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ನಮ್ಮ ತಂಡವು ಸಂತೋಷದಿಂದ ಸಹಾಯ ಮಾಡುತ್ತದೆ.",
+    exploreExperienceRemember:
+      "ಭಕ್ತಿಯಿಂದ ಪ್ರಯಾಣಿಸಿ. ನಂಬಿಕೆಯಿಂದ ಸಾಗಿರಿ. ಆಶೀರ್ವಾದದೊಂದಿಗೆ ಮರಳಿ.",
+    allRights: "ಎಲ್ಲ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ.",
+    contactDates: "ದಿನಾಂಕಗಳಿಗಾಗಿ ಸಂಪರ್ಕಿಸಿ",
+    contactPrice: "ಬೆಲೆಗಾಗಿ ಸಂಪರ್ಕಿಸಿ",
+    destinationNotSpecified: "ಪ್ರಯಾಣದ ಸ್ಥಳವನ್ನು ನಮೂದಿಸಿಲ್ಲ",
+    contactDetails: "ವಿವರಗಳಿಗಾಗಿ ಸಂಪರ್ಕಿಸಿ",
+    untitledPackage: "ಹೆಸರಿಲ್ಲದ ಪ್ಯಾಕೇಜ್",
+    upcoming: "ಮುಂಬರುವ",
+    ongoing: "ನಡೆಯುತ್ತಿದೆ",
+    completed: "ಪೂರ್ಣಗೊಂಡಿದೆ",
+    packageDetails: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್ ವಿವರಗಳು",
+    contactSGV: "ನಮ್ಮ ಪ್ರಯಾಣ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ",
+    packageContact: "ಪ್ಯಾಕೇಜ್ ಸಂಪರ್ಕ ಸಂಖ್ಯೆ",
+    call: "ಕರೆ ಮಾಡಿ",
+    enquireAboutPackage: "ಈ ಯಾತ್ರೆಯ ಬಗ್ಗೆ ವಿಚಾರಿಸಿ",
+    confirmDetails:
+      "ಯಾತ್ರೆಯ ದಿನಾಂಕ, ಲಭ್ಯತೆ ಮತ್ತು ಅಂತಿಮ ಬೆಲೆಯನ್ನು ಖಚಿತಪಡಿಸಲು ನಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    previousPhoto: "ಹಿಂದಿನ ಚಿತ್ರ",
+    nextPhoto: "ಮುಂದಿನ ಚಿತ್ರ",
+    close: "ಮುಚ್ಚಿ",
+    selectedPackage: "ಆಯ್ಕೆ ಮಾಡಿದ ಪ್ಯಾಕೇಜ್",
+    selectedService: "ಆಯ್ಕೆ ಮಾಡಿದ ಸೇವೆ",
+    other: "ಇತರೆ ವಿಚಾರಣೆ",
+    busTrainService: "ಬಸ್ / ರೈಲು ಪ್ರಯಾಣ ಸಹಾಯ",
+    unableLoad: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+    invalidData: "ಸರ್ವರ್‌ನಿಂದ ತಪ್ಪಾದ ಪ್ಯಾಕೇಜ್ ಮಾಹಿತಿ ಬಂದಿದೆ.",
+    connectionError: "ಪ್ಯಾಕೇಜ್ ಸರ್ವರ್‌ಗೆ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+    submitError:
+      "ನಿಮ್ಮ ವಿಚಾರಣೆಯನ್ನು ಸಲ್ಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    connectionSubmitError:
+      "ನಮ್ಮ ಟ್ರಾವೆಲ್ಸ್‌ಗೆ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ.",
+    footerTagline: "ಭಕ್ತಿ ಮತ್ತು ನಂಬಿಕೆಯ ಪವಿತ್ರ ಯಾತ್ರೆ",
+    footerCountry: "ಶ್ರೀ ಗುರು ವಿಶ್ವನಾಥೇಶ್ವರ ಟ್ರಾವೆಲ್ಸ್ — ಭಾರತ",
+    footerBlessing:
+      "ನಿಮ್ಮ ಪ್ರತಿಯೊಂದು ಪ್ರಯಾಣಕ್ಕೂ ದೇವರ ಆಶೀರ್ವಾದ ಇರಲಿ.",
+    welcomeSubtitle: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆಯ ನಂಬಿಕೆಯ ಸಂಗಾತಿ.",
+    devotionalLine:
+      "ದೈವಿಕ ಆಶೀರ್ವಾದದೊಂದಿಗೆ ಪ್ರತಿಯೊಂದು ಸ್ಥಳವೂ ಸುಂದರ ಅನುಭವವಾಗಲಿ.",
+  },
+
+  hi: {
+    language: "भाषा",
+    home: "होम",
+    about: "हमारे बारे में",
+    packages: "तीर्थ यात्रा पैकेज",
+    services: "सेवाएँ",
+    gallery: "गैलरी",
+    contact: "संपर्क",
+    enquireNow: "यात्रा की जानकारी लें",
+    brandName: "श्री गुरु विश्वनाथेश्वर ट्रैवल",
+    brandShort: "SGV TRAVELS",
+    yourJourney: "ॐ आस्था और भक्ति की पवित्र यात्रा ॐ",
+    nextTrip: "आपकी पवित्र यात्रा",
+    startsHere: "यहाँ से शुरू होती है",
+    welcomeText:
+      "ईश्वर के आशीर्वाद से आपकी हर यात्रा शांति, खुशी और सुंदर यादें लेकर आए। विश्वास, आराम और भक्ति के साथ हमारे साथ यात्रा करें।",
+    welcomeBlessing:
+      "आपकी यात्रा का हर कदम ईश्वर की कृपा से धन्य हो।",
+    exploreJourneys: "पवित्र यात्राएँ देखें",
+    exploreExperience: "आस्था · भक्ति · दिव्य अनुभव",
+    discoverAdventure: "पवित्र स्थलों की खोज करें",
+    findJourney: "हर तीर्थ यात्रा",
+    worthTaking: "आस्था से शुरू होती है।",
+    heroText:
+      "प्राचीन मंदिरों से लेकर पवित्र तीर्थ स्थलों तक, हम आपके लिए भक्ति, आराम और यादगार अनुभवों से भरी यात्राएँ आयोजित करते हैं।",
+    explorePackages: "यात्रा पैकेज देखें",
+    findDestination: "आपकी पवित्र यात्रा का अगला पड़ाव",
+    exploreWithSGV: "आस्था के साथ यात्रा करें",
+    goodCompany:
+      "पवित्र स्थान। शांतिपूर्ण यात्रा। दिव्य यादें।",
+    discoverStory: "हमारी कहानी जानें",
+    exploreWithUs: "हमारी तीर्थ यात्राएँ देखें",
+    availablePackages: "हमारे यात्रा पैकेज",
+    packagesDescription:
+      "पवित्र मंदिरों और धार्मिक स्थलों के लिए हमारे द्वारा आयोजित तीर्थ यात्रा पैकेज देखें।",
+    loadingPackages: "यात्रा पैकेज लोड हो रहे हैं...",
+    tryAgain: "फिर से कोशिश करें",
+    noPackages:
+      "फिलहाल कोई यात्रा पैकेज उपलब्ध नहीं है। कृपया बाद में देखें या अपनी तीर्थ यात्रा के लिए हमसे संपर्क करें।",
+    sendEnquiry: "पूछताछ भेजें",
+    packageImageUnavailable: "पैकेज की तस्वीर उपलब्ध नहीं है",
+    photo: "तस्वीर",
+    packagePrice: "यात्रा पैकेज की कीमत",
+    viewDetails: "विवरण देखें",
+    aboutSGV: "श्री गुरु विश्वनाथेश्वर ट्रैवल के बारे में",
+    travelTogether: "भक्ति के साथ यात्रा करें।",
+    discoverMore: "आशीर्वाद लेकर लौटें।",
+    aboutText:
+      "श्री गुरु विश्वनाथेश्वर ट्रैवल में हम मानते हैं कि हर तीर्थ यात्रा केवल एक सफर नहीं है। यह ईश्वर का आशीर्वाद पाने, मन की शांति अनुभव करने और परिवार के साथ सुंदर यादें बनाने का अवसर है। हमारा उद्देश्य श्रद्धालुओं के लिए पवित्र मंदिरों और धार्मिक स्थलों की आरामदायक और सुव्यवस्थित यात्राएँ आयोजित करना है।",
+    getInTouch: "संपर्क करें",
+    travelMadeEasier: "आपकी यात्रा, हमारी जिम्मेदारी",
+    travelAssistance: "हमारी यात्रा सेवाएँ",
+    servicesDescription:
+      "हम आपकी तीर्थ यात्रा को आरामदायक और सुविधाजनक बनाने के लिए यात्रा योजना और परिवहन व्यवस्था में सहायता करते हैं।",
+    busBooking: "बस यात्रा सहायता",
+    busDescription:
+      "परिवार और अन्य श्रद्धालुओं के साथ यात्रा करें। अपनी तीर्थ यात्रा के लिए बस व्यवस्था हेतु हमारी टीम से संपर्क करें।",
+    trainBooking: "ट्रेन यात्रा सहायता",
+    trainDescription:
+      "क्या आप ट्रेन से तीर्थ यात्रा की योजना बना रहे हैं? रेलवे यात्रा संबंधी सहायता के लिए हमसे संपर्क करें।",
+    sendAnEnquiry: "पूछताछ भेजें",
+    callNow: "अभी कॉल करें",
+    transportNote:
+      "परिवहन सेवाएँ पूछताछ और उपलब्धता के आधार पर हैं। यह लाइव टिकट बुकिंग सेवा नहीं है।",
+    travelInspiration: "पवित्र स्थान और सुंदर यादें",
+    placesExplore: "दिव्य स्थलों की झलक",
+    galleryDescription:
+      "हर मंदिर की अपनी कहानी है। हर पवित्र स्थान मन को शांति देता है और हर तीर्थ यात्रा सुंदर यादें बनाती है।",
+    planNextTrip: "अपनी पवित्र यात्रा शुरू करें",
+    tellUs: "हमें बताएँ कि आप",
+    wantToGo: "कहाँ दर्शन करना चाहते हैं?",
+    bookingDescription:
+      "क्या आप किसी पवित्र मंदिर या तीर्थ स्थल की यात्रा की योजना बना रहे हैं? अपनी यात्रा की जानकारी साझा करें। हमारी टीम आपकी यात्रा आयोजित करने में मदद करेगी।",
+    personalAssistance:
+      "हमारे यात्रा आयोजकों से व्यक्तिगत सहायता",
+    sendAnEnquiryTitle: "अपनी पवित्र यात्रा की योजना बनाएँ",
+    shareDetails:
+      "अपनी जानकारी और तीर्थ यात्रा की आवश्यकताएँ साझा करें।",
+    yourName: "आपका नाम",
+    enterName: "अपना नाम दर्ज करें",
+    phoneNumber: "फ़ोन नंबर",
+    enterPhone: "अपना फ़ोन नंबर दर्ज करें",
+    tourService: "यात्रा पैकेज / सेवा",
+    selectPackage: "यात्रा पैकेज या सेवा चुनें",
+    busTrain: "बस / ट्रेन सहायता",
+    otherEnquiry: "अन्य पूछताछ",
+    travellers: "यात्रियों की संख्या",
+    message: "आपका संदेश",
+    travelPlans:
+      "अपनी तीर्थ यात्रा, गंतव्य या पसंदीदा तारीखों के बारे में बताएँ...",
+    submitting: "भेजा जा रहा है...",
+    submitEnquiry: "पूछताछ भेजें",
+    enquirySentTo:
+      "आपकी पूछताछ श्री गुरु विश्वनाथेश्वर ट्रैवल को भेजी जाएगी।",
+    thankYou: "धन्यवाद!",
+    enquirySuccess:
+      "आपकी पूछताछ सफलतापूर्वक भेज दी गई है। हमारी टीम जल्द ही आपकी यात्रा के बारे में आपसे संपर्क करेगी।",
+    submitAnother: "एक और पूछताछ भेजें",
+    planJourney: "आपकी पवित्र यात्रा आपका इंतज़ार कर रही है",
+    contactText:
+      "आपकी यात्रा भक्ति, शांति और ईश्वर के आशीर्वाद से भरी हो। अपनी अगली तीर्थ यात्रा की योजना बनाने के लिए हमसे संपर्क करें।",
+    contactText2:
+      "अपनी यात्रा की जानकारी साझा करें। हमारी टीम आपकी सहायता करके खुश होगी।",
+    exploreExperienceRemember:
+      "आस्था के साथ यात्रा करें। भक्ति के साथ आगे बढ़ें। आशीर्वाद लेकर लौटें।",
+    allRights: "सर्वाधिकार सुरक्षित।",
+    contactDates: "तारीखों के लिए संपर्क करें",
+    contactPrice: "कीमत के लिए संपर्क करें",
+    destinationNotSpecified: "गंतव्य की जानकारी उपलब्ध नहीं है",
+    contactDetails: "जानकारी के लिए संपर्क करें",
+    untitledPackage: "बिना नाम का पैकेज",
+    upcoming: "आगामी",
+    ongoing: "जारी है",
+    completed: "पूरा हुआ",
+    packageDetails: "यात्रा पैकेज का विवरण",
+    contactSGV: "हमारी यात्रा टीम से संपर्क करें",
+    packageContact: "पैकेज संपर्क नंबर",
+    call: "कॉल करें",
+    enquireAboutPackage: "इस यात्रा के बारे में पूछताछ करें",
+    confirmDetails:
+      "यात्रा की तारीख, उपलब्धता और अंतिम कीमत की पुष्टि के लिए हमसे संपर्क करें।",
+    previousPhoto: "पिछली तस्वीर",
+    nextPhoto: "अगली तस्वीर",
+    close: "बंद करें",
+    selectedPackage: "चुना गया पैकेज",
+    selectedService: "चुनी गई सेवा",
+    other: "अन्य पूछताछ",
+    busTrainService: "बस / ट्रेन सहायता",
+    unableLoad: "यात्रा पैकेज लोड नहीं हो सके।",
+    invalidData: "सर्वर से गलत पैकेज जानकारी प्राप्त हुई।",
+    connectionError: "पैकेज सर्वर से कनेक्ट नहीं हो सका।",
+    submitError:
+      "आपकी पूछताछ भेजी नहीं जा सकी। कृपया फिर से कोशिश करें।",
+    connectionSubmitError:
+      "श्री गुरु विश्वनाथेश्वर ट्रैवल से कनेक्ट नहीं हो सका। कृपया अपना इंटरनेट कनेक्शन जाँचें।",
+    footerTagline: "आस्था और भक्ति की पवित्र यात्रा",
+    footerCountry: "श्री गुरु विश्वनाथेश्वर ट्रैवल — भारत",
+    footerBlessing:
+      "आपकी हर यात्रा ईश्वर के आशीर्वाद से धन्य हो।",
+    welcomeSubtitle: "आपकी पवित्र यात्रा का विश्वसनीय साथी।",
+    devotionalLine:
+      "ईश्वर के आशीर्वाद से हर स्थान एक सुंदर अनुभव बने।",
+  },
+};
+
+function formatDate(value, language) {
+  if (!value) return translations[language].contactDates;
+
+  const date = new Date(`${value}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return translations[language].contactDates;
+  }
+
+  const locale =
+    language === "kn"
+      ? "kn-IN"
+      : language === "hi"
+        ? "hi-IN"
+        : "en-IN";
+
+  return date.toLocaleDateString(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatPrice(value, language) {
+  if (value === null || value === undefined || value === "") {
+    return translations[language].contactPrice;
+  }
+
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount)) {
+    return translations[language].contactPrice;
+  }
+
+  const locale =
+    language === "kn"
+      ? "kn-IN"
+      : language === "hi"
+        ? "hi-IN"
+        : "en-IN";
+
+  return `₹${amount.toLocaleString(locale)}`;
+}
+
+function normalizePackage(item, language) {
+  const rawStatus = item.status || "upcoming";
+  const status = rawStatus === "next_trip" ? "upcoming" : rawStatus;
+
+  const statusLabels = {
+    upcoming: translations[language].upcoming,
+    ongoing: translations[language].ongoing,
+    completed: translations[language].completed,
+  };
+
+  return {
+    id: String(item.id),
+    name: item.name || translations[language].untitledPackage,
+    location:
+      item.destination ||
+      translations[language].destinationNotSpecified,
+    duration:
+      item.duration ||
+      translations[language].contactDetails,
+    date: formatDate(item.travel_date, language),
+    price: formatPrice(item.price, language),
+    status: statusLabels[status] || translations[language].upcoming,
+    statusClass: status.toLowerCase().replaceAll("_", "-"),
+    image: item.photo_url || "",
+    gallery: item.photo_url ? [item.photo_url] : [],
+    description:
+      item.description ||
+      translations[language].contactDetails,
+    contactNumber: item.contact_number || "",
+  };
+}
+
+function LanguageSelect({ language, setLanguage, className = "" }) {
+  return (
+    <label className={`language-select ${className}`}>
+      <span>{translations[language].language}</span>
+
+      <select
+        value={language}
+        onChange={(e) => setLanguage(e.target.value)}
+        aria-label="Select website language"
+      >
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+    </label>
+  );
+}
+
+function Header({ onBooking, language, setLanguage }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const t = translations[language];
+
+  const links = [
+    [t.home, "#home"],
+    [t.about, "#about"],
+    [t.packages, "#packages"],
+    [t.services, "#services"],
+    [t.gallery, "#gallery"],
+    [t.contact, "#contact"],
+  ];
+
+  return (
+    <header className="navbar">
+      <a className="brand" href="#home">
+        <span className="brand-mark">
+          <Compass size={25} />
+        </span>
+
+        <span>
+          SGV <b>TRAVELS</b>
+          <small>{t.footerTagline}</small>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        className="mobile-menu"
+        onClick={() => setMenuOpen(!menuOpen)}
+        aria-label="Toggle menu"
+      >
+        {menuOpen ? <X /> : <Menu />}
+      </button>
+
+      <nav className={menuOpen ? "nav-links open" : "nav-links"}>
+        {links.map(([label, href]) => (
+          <a
+            key={href}
+            href={href}
+            onClick={() => setMenuOpen(false)}
+          >
+            {label}
+          </a>
+        ))}
+
+        <LanguageSelect
+          language={language}
+          setLanguage={setLanguage}
+        />
+
+        <button
+          type="button"
+          className="nav-cta"
+          onClick={() => {
+            setMenuOpen(false);
+            onBooking();
+          }}
+        >
+          {t.enquireNow} <ArrowUpRight size={16} />
+        </button>
+      </nav>
+    </header>
+  );
+}
+
+/* WELCOME PAGE - CENTERED CONTENT, NO LANGUAGE SELECTOR */
+
+function Welcome({ onExplore, language }) {
+  const t = translations[language];
+
+  return (
+    <section
+      className="welcome"
+      style={{
+        minHeight: "100vh",
+        minHeight: "100svh",
+        width: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+        overflow: "hidden",
+        textAlign: "center",
+      }}
+    >
+      <div className="welcome-overlay" />
+
+      <div
+        className="welcome-content"
+        style={{
+          position: "relative",
+          zIndex: 2,
+          width: "min(90%, 950px)",
+          margin: "0 auto",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+        }}
+      >
+        <h1
+          className="welcome-company-name"
+          style={{
+            textAlign: "center",
+            width: "100%",
+            marginLeft: "auto",
+            marginRight: "auto",
+          }}
+        >
+          SRI GURU
+          <br />
+          VISHWANATHESHWARA
+          <br />
+          TRAVELS
+        </h1>
+
+        <p
+          className="welcome-devotional-line"
+          style={{
+            textAlign: "center",
+            width: "100%",
+            marginLeft: "auto",
+            marginRight: "auto",
+          }}
+        >
+          ದೈವಿಕ ಕ್ಷೇತ್ರಗಳ ಪವಿತ್ರ ಯಾತ್ರೆ — ಭಕ್ತಿಯೊಂದಿಗೆ, ನಂಬಿಕೆಯೊಂದಿಗೆ.
+        </p>
+
+        <button
+          type="button"
+          className="primary-button"
+          onClick={onExplore}
+          style={{
+            marginLeft: "auto",
+            marginRight: "auto",
+          }}
+        >
+          {t.exploreJourneys} <ArrowRight size={19} />
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/* CINEMATIC HERO SECTION */
+
+function Hero({ language }) {
+  const t = translations[language];
+
+  return (
+    <section className="hero" id="home">
+      <div
+        className="hero-image"
+        style={{
+          backgroundImage: `
+            linear-gradient(
+              90deg,
+              rgba(8, 12, 18, 0.82) 0%,
+              rgba(8, 12, 18, 0.52) 48%,
+              rgba(8, 12, 18, 0.16) 100%
+            ),
+            linear-gradient(
+              0deg,
+              rgba(8, 12, 18, 0.38),
+              transparent 55%
+            ),
+            url("https://commons.wikimedia.org/wiki/Special:FilePath/Kedarnath%20Temple.jpg?width=2400")
+          `,
+          backgroundSize: "cover",
+          backgroundPosition: "center 45%",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
+
+      <div className="hero-content">
+        <span className="eyebrow light">
+          {t.discoverAdventure}
+        </span>
+
+        <h1>
+          {t.findJourney}
+          <br />
+          {t.worthTaking}
+        </h1>
+
+        <p>{t.heroText}</p>
+
+        <a href="#packages" className="primary-button">
+          {t.explorePackages} <ArrowRight size={18} />
+        </a>
+      </div>
+
+      <div className="hero-caption">
+        {t.findDestination}
+      </div>
+    </section>
+  );
+}
+
+function SectionHeading({ eyebrow, title, description }) {
+  return (
+    <div className="section-heading">
+      <span className="eyebrow">{eyebrow}</span>
+      <h2>{title}</h2>
+      {description && <p>{description}</p>}
+    </div>
+  );
+}
+
+/* PACKAGE CARD */
+
+function PackageCard({ tour, onDetails, language }) {
+  const t = translations[language];
+
+  return (
+    <article className="package-card">
+      <div className="package-image">
+        {tour.image ? (
+          <img
+            src={tour.image}
+            alt={tour.name}
+            loading="lazy"
+          />
+        ) : (
+          <div className="package-image-fallback">
+            <Compass size={35} />
+            <span>{t.packageImageUnavailable}</span>
+          </div>
+        )}
+
+        <span className={`status ${tour.statusClass}`}>
+          {tour.status}
+        </span>
+
+        {tour.image && (
+          <span className="package-photo-count">
+            <Images size={14} /> 1 {t.photo}
+          </span>
+        )}
+      </div>
+
+      <div className="package-content">
+        <span className="package-location">
+          <MapPin size={14} /> {tour.location}
+        </span>
+
+        <h3>{tour.name}</h3>
+
+        <div className="package-meta">
+          <span>
+            <Clock3 size={15} /> {tour.duration}
+          </span>
+
+          <span>
+            <CalendarDays size={15} /> {tour.date}
+          </span>
+        </div>
+
+        <div className="package-bottom">
+          <div>
+            <small>{t.packagePrice}</small>
+            <strong>{tour.price}</strong>
+          </div>
+
+          <button
+            type="button"
+            className="details-button"
+            onClick={() => onDetails(tour)}
+          >
+            {t.viewDetails} <ArrowUpRight size={17} />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* PACKAGE DETAILS MODAL */
+
+function PackageDetails({ tour, onClose, onBooking, language }) {
+  const [activeImage, setActiveImage] = useState(0);
+  const t = translations[language];
+
+  useEffect(() => {
+    setActiveImage(0);
+  }, [tour]);
+
+  if (!tour) return null;
+
+  const images = tour.gallery || [];
+
+  const safePhone = (
+    tour.contactNumber || TRAVEL_CONTACT_NUMBER
+  ).replace(/[^\d+]/g, "");
+
+  function previousImage() {
+    setActiveImage((current) =>
+      current === 0 ? images.length - 1 : current - 1
+    );
+  }
+
+  function nextImage() {
+    setActiveImage((current) =>
+      current === images.length - 1 ? 0 : current + 1
+    );
+  }
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        className="details-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="modal-close"
+          onClick={onClose}
+          aria-label={t.close}
+        >
+          <X />
+        </button>
+
+        <div className="tour-gallery">
+          {images.length > 0 ? (
+            <img
+              className="details-cover"
+              src={images[activeImage]}
+              alt={`${tour.name} – photo ${activeImage + 1}`}
+            />
+          ) : (
+            <div className="package-image-fallback">
+              <Compass size={40} />
+              <span>{t.packageImageUnavailable}</span>
+            </div>
+          )}
+
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="gallery-arrow gallery-prev"
+                onClick={previousImage}
+                aria-label={t.previousPhoto}
+              >
+                <ChevronLeft />
+              </button>
+
+              <button
+                type="button"
+                className="gallery-arrow gallery-next"
+                onClick={nextImage}
+                aria-label={t.nextPhoto}
+              >
+                <ChevronRight />
+              </button>
+
+              <span className="gallery-counter">
+                {activeImage + 1} / {images.length}
+              </span>
+            </>
+          )}
+        </div>
+
+        {images.length > 1 && (
+          <div className="details-thumbnails">
+            {images.map((image, index) => (
+              <button
+                type="button"
+                key={image}
+                className={activeImage === index ? "active" : ""}
+                onClick={() => setActiveImage(index)}
+                aria-label={`${t.photo} ${index + 1}`}
+              >
+                <img src={image} alt="" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="details-body">
+          <span className="eyebrow">{tour.location}</span>
+
+          <h2 className="details-package-title">
+            {tour.name}
+          </h2>
+
+          <p className="details-description">
+            {tour.description}
+          </p>
+
+          <div className="details-facts">
+            <span>
+              <Clock3 /> {tour.duration}
+            </span>
+
+            <span>
+              <CalendarDays /> {tour.date}
+            </span>
+
+            <span>
+              <CheckCircle2 /> {tour.status}
+            </span>
+          </div>
+
+          <div className="detail-section organizer-section">
+            <h3>{t.contactSGV}</h3>
+
+            <div className="organizer-row">
+              <div className="organizer-contact-info">
+                <strong>{t.packageContact}</strong>
+                <p>
+                  {tour.contactNumber || TRAVEL_CONTACT_NUMBER}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="details-price">
+            <div className="details-price-info">
+              <small>{t.packagePrice}</small>
+              <strong>{tour.price}</strong>
+            </div>
+
+            <div className="package-action-buttons">
+              <a
+                className="call-now-button"
+                href={`tel:${safePhone}`}
+                aria-label={`${t.callNow} ${
+                  tour.contactNumber || TRAVEL_CONTACT_NUMBER
+                }`}
+              >
+                <span className="call-icon-box">
+                  <Phone size={19} />
+                </span>
+                <span>{t.callNow}</span>
+              </a>
+
+              <button
+                type="button"
+                className="primary-button package-enquire-button"
+                onClick={() => onBooking(tour)}
+              >
+                {t.enquireAboutPackage}
+                <ArrowRight size={18} />
+              </button>
+            </div>
+          </div>
+
+          <p className="small-note">
+            {t.confirmDetails}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* BOOKING FORM */
+
+function Booking({ selectedTour, tours, language }) {
+  const t = translations[language];
+
+  const [form, setForm] = useState({
+    name: "",
+    phone: "",
+    tour: selectedTour || "",
+    travellers: "1",
+    message: "",
+  });
+
+  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setForm((previous) => ({
+      ...previous,
+      tour: selectedTour || "",
+    }));
+
+    setSubmitted(false);
+    setError("");
+  }, [selectedTour]);
+
+  function updateField(e) {
+    setForm((previous) => ({
+      ...previous,
+      [e.target.name]: e.target.value,
+    }));
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+
+    const selectedPackage = tours.find(
+      (tour) => String(tour.id) === String(form.tour)
+    );
+
+    const serviceLabels = {
+      "service:bus-train": t.busTrainService,
+      other: t.other,
+    };
+
+    const selectedDescription = selectedPackage
+      ? `${t.selectedPackage}: ${selectedPackage.name}`
+      : serviceLabels[form.tour]
+        ? `${t.selectedService}: ${serviceLabels[form.tour]}`
+        : "";
+
+    const details = [
+      selectedDescription,
+      form.message.trim(),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const enquiryData = {
+      customer_name: form.name.trim(),
+      phone_number: form.phone.trim(),
+      tour_id: selectedPackage ? String(selectedPackage.id) : null,
+      number_of_travellers: Number(form.travellers),
+      message: details || null,
+    };
+
+    try {
+      const response = await fetch(
+        `${API_BASE}/api/enquiries/`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(enquiryData),
+        }
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const detail = result?.detail;
+
+        throw new Error(
+          typeof detail === "string"
+            ? detail
+            : t.submitError
+        );
+      }
+
+      setSubmitted(true);
+
+      setForm({
+        name: "",
+        phone: "",
+        tour: selectedTour || "",
+        travellers: "1",
+        message: "",
+      });
+    } catch (err) {
+      setError(
+        err.message || t.connectionSubmitError
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="booking-section" id="booking">
+      <div className="booking-info">
+        <span className="eyebrow light">
+          {t.planNextTrip}
+        </span>
+
+        <h2>
+          {t.tellUs}
+          <br />
+          {t.wantToGo}
+        </h2>
+
+        <p>{t.bookingDescription}</p>
+
+        <div className="booking-promise">
+          <ShieldCheck size={23} />
+          <span>{t.personalAssistance}</span>
+        </div>
+      </div>
+
+      <form className="booking-form" onSubmit={handleSubmit}>
+        {submitted ? (
+          <div className="success-message">
+            <CheckCircle2 size={42} />
+            <h3>{t.thankYou}</h3>
+
+            <p>{t.enquirySuccess}</p>
+
+            <button
+              type="button"
+              className="details-button"
+              onClick={() => {
+                setSubmitted(false);
+                setError("");
+              }}
+            >
+              {t.submitAnother}
+            </button>
+          </div>
+        ) : (
+          <>
+            <h3>{t.sendAnEnquiryTitle}</h3>
+            <p>{t.shareDetails}</p>
+
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <label>
+              {t.yourName}
+              <input
+                name="name"
+                value={form.name}
+                onChange={updateField}
+                placeholder={t.enterName}
+                minLength={2}
+                maxLength={150}
+                required
+                disabled={loading}
+              />
+            </label>
+
+            <label>
+              {t.phoneNumber}
+              <input
+                name="phone"
+                type="tel"
+                value={form.phone}
+                onChange={updateField}
+                placeholder={t.enterPhone}
+                minLength={7}
+                maxLength={20}
+                required
+                disabled={loading}
+              />
+            </label>
+
+            <label>
+              {t.tourService}
+              <select
+                name="tour"
+                value={form.tour}
+                onChange={updateField}
+                disabled={loading}
+              >
+                <option value="">{t.selectPackage}</option>
+
+                {tours.map((tour) => (
+                  <option
+                    key={tour.id}
+                    value={String(tour.id)}
+                  >
+                    {tour.name}
+                  </option>
+                ))}
+
+                <option value="service:bus-train">
+                  {t.busTrain}
+                </option>
+
+                <option value="other">
+                  {t.otherEnquiry}
+                </option>
+              </select>
+            </label>
+
+            <label>
+              {t.travellers}
+              <input
+                name="travellers"
+                type="number"
+                min="1"
+                value={form.travellers}
+                onChange={updateField}
+                required
+                disabled={loading}
+              />
+            </label>
+
+            <label>
+              {t.message}
+              <textarea
+                name="message"
+                value={form.message}
+                onChange={updateField}
+                placeholder={t.travelPlans}
+                rows="3"
+                disabled={loading}
+              />
+            </label>
+
+            <button
+              className="primary-button submit-button"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? t.submitting : t.submitEnquiry}
+              {!loading && <ArrowRight size={18} />}
+            </button>
+
+            <small className="form-note">
+              {t.enquirySentTo}
+            </small>
+          </>
+        )}
+      </form>
+    </section>
+  );
+}
+
+/* PUBLIC WEBSITE */
+
+function PublicWebsite() {
+  const [showWelcome, setShowWelcome] = useState(true);
+  const [selectedTour, setSelectedTour] = useState(null);
+  const [bookingTour, setBookingTour] = useState("");
+  const [selectedGalleryImage, setSelectedGalleryImage] = useState(null);
+
+  const [language, setLanguageState] = useState(() => {
+    try {
+      const saved = localStorage.getItem("sgv-language");
+      return ["en", "kn", "hi"].includes(saved) ? saved : "en";
+    } catch {
+      return "en";
+    }
+  });
+
+  const [tours, setTours] = useState([]);
+  const [packagesLoading, setPackagesLoading] = useState(true);
+  const [packagesError, setPackagesError] = useState("");
+  const [packageRefresh, setPackageRefresh] = useState(0);
+
+  const t = translations[language];
+
+  const safeTravelPhone = TRAVEL_CONTACT_NUMBER.replace(/[^\d+]/g, "");
+
+  function setLanguage(value) {
+    if (!["en", "kn", "hi"].includes(value)) return;
+
+    setLanguageState(value);
+
+    try {
+      localStorage.setItem("sgv-language", value);
+    } catch {
+      // Language selection still works if browser storage is unavailable.
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadPackages() {
+      setPackagesLoading(true);
+      setPackagesError("");
+
+      try {
+        const response = await fetch(`${API_BASE}/api/packages/`);
+
+        if (!response.ok) {
+          throw new Error(t.unableLoad);
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error(t.invalidData);
+        }
+
+        if (active) {
+          setTours(data);
+        }
+      } catch (err) {
+        if (active) {
+          setPackagesError(err.message || t.connectionError);
+        }
+      } finally {
+        if (active) {
+          setPackagesLoading(false);
+        }
+      }
+    }
+
+    loadPackages();
+
+    return () => {
+      active = false;
+    };
+  }, [packageRefresh, language]);
+
+  const localizedTours = tours.map((tour) =>
+    normalizePackage(tour, language)
+  );
+
+  function openBooking(selection = "") {
+    const selectedValue =
+      selection && typeof selection === "object"
+        ? String(selection.id)
+        : selection;
+
+    setBookingTour(selectedValue || "");
+    setSelectedTour(null);
+
+    setTimeout(() => {
+      document.getElementById("booking")?.scrollIntoView({
+        behavior: "smooth",
+      });
+    }, 100);
+  }
+
+  return (
+    <>
+      {showWelcome ? (
+        <Welcome
+          onExplore={() => setShowWelcome(false)}
+          language={language}
+        />
+      ) : (
+        <>
+          <Header
+            onBooking={() => openBooking()}
+            language={language}
+            setLanguage={setLanguage}
+          />
+
+          <main>
+            <Hero language={language} />
+
+            <section className="intro-strip">
+              <span>{t.exploreWithSGV}</span>
+
+              <p>{t.goodCompany}</p>
+
+              <a href="#about">
+                {t.discoverStory} <ArrowUpRight size={16} />
+              </a>
+            </section>
+
+            <section
+              className="section packages-section"
+              id="packages"
+            >
+              <SectionHeading
+                eyebrow={t.exploreWithUs}
+                title={t.availablePackages}
+                description={t.packagesDescription}
+              />
+
+              {packagesLoading ? (
+                <p className="package-state">
+                  {t.loadingPackages}
+                </p>
+              ) : packagesError ? (
+                <div className="package-state">
+                  <p>{packagesError}</p>
+
+                  <button
+                    type="button"
+                    className="details-button"
+                    onClick={() =>
+                      setPackageRefresh((value) => value + 1)
+                    }
+                  >
+                    {t.tryAgain} <ArrowRight size={16} />
+                  </button>
+                </div>
+              ) : localizedTours.length === 0 ? (
+                <div className="package-state">
+                  <p>{t.noPackages}</p>
+
+                  <button
+                    type="button"
+                    className="details-button"
+                    onClick={() => openBooking()}
+                  >
+                    {t.sendEnquiry} <ArrowRight size={16} />
+                  </button>
+                </div>
+              ) : (
+                <div className="package-grid">
+                  {localizedTours.map((tour) => (
+                    <PackageCard
+                      key={tour.id}
+                      tour={tour}
+                      language={language}
+                      onDetails={setSelectedTour}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* ABOUT SECTION - TEMPLE IMAGE */}
+
+            <section className="about-section" id="about">
+              <div className="about-image">
+                <img
+                  src="https://upload.wikimedia.org/wikipedia/commons/f/fa/Badrinath_Temple_-_OCT_2014.jpg"
+                  alt="Badrinath Temple, Uttarakhand"
+                  loading="lazy"
+                />
+              </div>
+
+              <div className="about-copy">
+                <span className="eyebrow">
+                  {t.aboutSGV}
+                </span>
+
+                <h2>
+                  {t.travelTogether}
+                  <br />
+                  {t.discoverMore}
+                </h2>
+
+                <p>{t.aboutText}</p>
+
+                <a href="#contact" className="text-link">
+                  {t.getInTouch} <ArrowRight size={17} />
+                </a>
+              </div>
+            </section>
+
+            <section
+              className="services-section section"
+              id="services"
+            >
+              <SectionHeading
+                eyebrow={t.travelMadeEasier}
+                title={t.travelAssistance}
+                description={t.servicesDescription}
+              />
+
+              <div className="service-grid">
+                <article className="service-card">
+                  <div className="service-icon">
+                    <BusFront size={28} />
+                  </div>
+
+                  <h3>{t.busBooking}</h3>
+
+                  <p>{t.busDescription}</p>
+
+                  <div className="service-actions">
+                    <a
+                      href={`tel:${safeTravelPhone}`}
+                      className="service-call-button"
+                    >
+                      <span className="call-icon-box">
+                        <Phone size={19} />
+                      </span>
+                      <span>{t.callNow}</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openBooking("service:bus-train")
+                      }
+                      className="service-enquiry-button"
+                    >
+                      {t.sendAnEnquiry}
+                      <ArrowRight size={17} />
+                    </button>
+                  </div>
+                </article>
+
+                <article className="service-card">
+                  <div className="service-icon">
+                    <TrainFront size={28} />
+                  </div>
+
+                  <h3>{t.trainBooking}</h3>
+
+                  <p>{t.trainDescription}</p>
+
+                  <div className="service-actions">
+                    <a
+                      href={`tel:${safeTravelPhone}`}
+                      className="service-call-button"
+                    >
+                      <span className="call-icon-box">
+                        <Phone size={19} />
+                      </span>
+                      <span>{t.callNow}</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openBooking("service:bus-train")
+                      }
+                      className="service-enquiry-button"
+                    >
+                      {t.sendAnEnquiry}
+                      <ArrowRight size={17} />
+                    </button>
+                  </div>
+                </article>
+              </div>
+
+              <p className="demo-note">
+                {t.transportNote}
+              </p>
+            </section>
+
+            {/* DEVOTIONAL DESTINATION GALLERY */}
+
+            <section
+              className="gallery-section section"
+              id="gallery"
+            >
+              <SectionHeading
+                eyebrow={t.travelInspiration}
+                title={t.placesExplore}
+                description={t.galleryDescription}
+              />
+
+              <div className="gallery-grid">
+                {gallery.map((image, index) => (
+                  <button
+                    type="button"
+                    className="gallery-image"
+                    key={image}
+                    onClick={() =>
+                      setSelectedGalleryImage(image)
+                    }
+                    aria-label={`${t.gallery} ${index + 1}`}
+                  >
+                    <img
+                      src={image}
+                      alt={`${t.placesExplore} ${index + 1}`}
+                      loading="lazy"
+                    />
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <Booking
+              selectedTour={bookingTour}
+              tours={tours}
+              language={language}
+            />
+
+            <section
+              className="contact-section section"
+              id="contact"
+            >
+              <span className="eyebrow">{t.contact}</span>
+
+              <h2>{t.planJourney}</h2>
+
+              <p>{t.contactText}</p>
+
+              <p>{t.contactText2}</p>
+
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => openBooking()}
+              >
+                {t.sendEnquiry} <ArrowRight size={18} />
+              </button>
+            </section>
+          </main>
+
+          <footer className="footer">
+            <a className="brand footer-brand" href="#home">
+              <span className="brand-mark">
+                <Compass size={24} />
+              </span>
+
+              <span>
+                SGV <b>TRAVELS</b>
+                <small>{t.footerTagline}</small>
+              </span>
+            </a>
+
+            <p>{t.exploreExperienceRemember}</p>
+
+            <span className="footer-blessing">
+              {t.footerBlessing}
+            </span>
+
+            <span>
+              © {new Date().getFullYear()} {COMPANY_NAME}.
+              {` ${t.allRights}`}
+            </span>
+          </footer>
+
+          <PackageDetails
+            tour={selectedTour}
+            onClose={() => setSelectedTour(null)}
+            onBooking={openBooking}
+            language={language}
+          />
+
+          {selectedGalleryImage && (
+            <div
+              className="image-lightbox"
+              onClick={() => setSelectedGalleryImage(null)}
+            >
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setSelectedGalleryImage(null)}
+                aria-label={t.close}
+              >
+                <X />
+              </button>
+
+              <img
+                src={selectedGalleryImage}
+                alt={t.placesExplore}
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/* APPLICATION ROUTING */
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={<PublicWebsite />}
+        />
+
+        <Route
+          path="/admin/login"
+          element={<AdminLogin />}
+        />
+
+        <Route element={<ProtectedRoute />}>
+          <Route
+            path="/admin"
+            element={<AdminLayout />}
+          >
+            <Route
+              index
+              element={<AdminDashboard />}
+            />
+
+            <Route
+              path="packages"
+              element={<ManagePackages />}
+            />
+
+            <Route
+              path="packages/new"
+              element={<PackageForm />}
+            />
+
+            <Route
+              path="packages/:packageId/edit"
+              element={<PackageForm />}
+            />
+
+            <Route
+              path="enquiries"
+              element={<ManageEnquiries />}
+            />
+          </Route>
+        </Route>
+
+        <Route
+          path="*"
+          element={<Navigate to="/" replace />}
+        />
+      </Routes>
+    </BrowserRouter>
+  );
+}
