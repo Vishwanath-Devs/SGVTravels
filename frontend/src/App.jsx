@@ -418,12 +418,61 @@ const translations = {
    HELPER FUNCTIONS
 ========================================= */
 
+
 function formatDate(value, language) {
-  if (!value) return translations[language].contactDates;
+  if (value === null || value === undefined || String(value).trim() === "") {
+    return translations[language].contactDates;
+  }
 
-  const date = new Date(`${value}T00:00:00`);
+  const input = String(value).trim();
+  let date = null;
 
-  if (Number.isNaN(date.getTime())) {
+  // Google Sheets date serial number
+  if (/^\d{5}(\.\d+)?$/.test(input)) {
+    const serial = Number(input);
+    date = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+  }
+
+  // YYYY-MM-DD or YYYY/MM/DD
+  if (!date && /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.test(input)) {
+    const [, year, month, day] = input.match(
+      /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/
+    );
+
+    date = new Date(Number(year), Number(month) - 1, Number(day));
+  }
+
+  // DD-MM-YYYY, DD/MM/YYYY, DD.MM.YYYY
+  if (!date && /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.test(input)) {
+    const [, first, second, year] = input.match(
+      /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/
+    );
+
+    let day = Number(first);
+    let month = Number(second);
+
+    // If the first number is greater than 12, it must be the day.
+    // Otherwise, interpret the date as DD/MM/YYYY.
+    if (day <= 12 && month > 12) {
+      [day, month] = [month, day];
+    }
+
+    date = new Date(Number(year), month - 1, day);
+  }
+
+  // Other date formats supported by JavaScript
+  if (!date) {
+    const parsed = new Date(input);
+    if (!Number.isNaN(parsed.getTime())) {
+      date = parsed;
+    }
+  }
+
+  if (
+    !date ||
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() < 1900
+  ) {
     return translations[language].contactDates;
   }
 
@@ -438,6 +487,7 @@ function formatDate(value, language) {
     year: "numeric",
   });
 }
+
 
 function formatPrice(value, language) {
   if (value === null || value === undefined || value === "") {
