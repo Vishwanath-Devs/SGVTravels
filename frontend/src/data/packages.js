@@ -4,6 +4,10 @@ const GOOGLE_SHEET_CSV_URL =
 
 const packages = [];
 
+/* =========================================
+   CSV PARSER
+========================================= */
+
 function parseCSV(text) {
   const rows = [];
   let row = [];
@@ -66,6 +70,10 @@ function parseCSV(text) {
   });
 }
 
+/* =========================================
+   GET VALUE
+========================================= */
+
 function getValue(row, names, fallback = "") {
   for (const name of names) {
     const value = row[name];
@@ -82,7 +90,10 @@ function getValue(row, names, fallback = "") {
   return fallback;
 }
 
-// Supports all four Google Sheets dropdown options.
+/* =========================================
+   NORMALIZE PACKAGE STATUS
+========================================= */
+
 function normalizeStatus(value) {
   const status = String(value || "")
     .trim()
@@ -114,45 +125,118 @@ function normalizeStatus(value) {
   return statusMap[status] || "upcoming";
 }
 
-function parseGallery(value, image) {
-  if (!value) return image ? [image] : [];
+/* =========================================
+   PARSE GALLERY FIELD
+
+   Supports:
+   - JSON arrays
+   - Pipe-separated URLs
+   - Newline-separated URLs
+========================================= */
+
+function parseGallery(value) {
+  if (!value) return [];
+
+  const cleanValue = String(value).trim();
+
+  if (!cleanValue) return [];
 
   try {
-    const parsed = JSON.parse(value);
+    const parsed = JSON.parse(cleanValue);
 
     if (Array.isArray(parsed)) {
-      const result = parsed
+      return parsed
         .map((item) => String(item).trim())
         .filter(Boolean);
-
-      return result.length ? result : image ? [image] : [];
     }
   } catch {
-    // Use pipe-separated image URLs.
+    // Continue with separated URL parsing.
   }
 
-  const images = value
-    .split("|")
+  return cleanValue
+    .split(/[|\n\r]+/)
     .map((item) => item.trim())
     .filter(Boolean);
-
-  return images.length ? images : image ? [image] : [];
 }
 
-function mapSheetPackage(row, index) {
-  const image = getValue(row, [
-    "image",
+/* =========================================
+   COLLECT ALL PACKAGE PHOTOS
+
+   Main column:
+   photo_url
+
+   Additional columns:
+   photo_url_2
+   photo_url_3
+   photo_url_4
+   ...
+   photo_url_20
+
+   Also supports:
+   image_url_2, photo_2, image_2,
+   gallery_image_2, etc.
+========================================= */
+
+function getPackageImages(row) {
+  const images = [];
+
+  // First image from the existing photo_url column.
+  const mainImage = getValue(row, [
     "photo_url",
+    "image",
     "image_url",
     "package_image",
     "photo",
   ]);
 
+  if (mainImage) {
+    images.push(mainImage);
+  }
+
+  // Existing gallery/images columns.
   const galleryValue = getValue(row, [
     "gallery",
     "images",
     "gallery_images",
   ]);
+
+  images.push(...parseGallery(galleryValue));
+
+  // Automatically find numbered photo columns.
+  const numberedPhotoColumns = Object.entries(row)
+    .map(([key, value]) => {
+      const match = key.match(
+        /^(?:photo_url|image_url|photo|image|gallery_image|gallery_url)_(\d+)$/
+      );
+
+      if (!match || !value || !String(value).trim()) {
+        return null;
+      }
+
+      return {
+        number: Number(match[1]),
+        url: String(value).trim(),
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.number - b.number);
+
+  numberedPhotoColumns.forEach((photo) => {
+    images.push(photo.url);
+  });
+
+  // Remove duplicate URLs and empty values.
+  return [...new Set(images.filter(Boolean))];
+}
+
+/* =========================================
+   MAP GOOGLE SHEET ROW TO PACKAGE
+========================================= */
+
+function mapSheetPackage(row, index) {
+  const gallery = getPackageImages(row);
+
+  const image = gallery[0] || "";
 
   return {
     id: getValue(row, ["id"], String(index + 1)),
@@ -187,9 +271,11 @@ function mapSheetPackage(row, index) {
       ])
     ),
 
+    // First image for existing package card compatibility.
     image,
 
-    gallery: parseGallery(galleryValue, image),
+    // All images for package gallery.
+    gallery,
 
     description: getValue(row, [
       "description",
@@ -203,6 +289,10 @@ function mapSheetPackage(row, index) {
     ]),
   };
 }
+
+/* =========================================
+   LOAD PACKAGES FROM GOOGLE SHEETS
+========================================= */
 
 export async function loadPackages() {
   const response = await fetch(GOOGLE_SHEET_CSV_URL, {
