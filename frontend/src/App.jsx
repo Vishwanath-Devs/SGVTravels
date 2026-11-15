@@ -19,6 +19,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import packages, { loadPackages } from "./data/packages";
+import logo from "./img/logo.png";
 /* =========================================
    SGV TRAVELS CONFIGURATION
 ========================================= */
@@ -730,13 +731,28 @@ function Header({ onBooking, language, setLanguage }) {
   ];
   return (
     <header className="navbar">
-      <a className="brand" href="#home">
-        <span className="brand-mark">
-          <Compass size={25} />
-        </span>
-        <span>
-          SGV <b>TRAVELS</b>
-          <small>{t.footerTagline}</small>
+      <a className="brand" href="#home" aria-label="Sri Guru Vishwanatheshwara Travels - Home">
+        <img
+          src={logo}
+          alt="Sri Guru Vishwanatheshwara Travels"
+          className="brand-logo"
+          style={{
+            width: "clamp(42px, 5vw, 58px)",
+            height: "clamp(42px, 5vw, 58px)",
+            objectFit: "contain",
+            display: "block",
+            flexShrink: 0,
+          }}
+        />
+        <span
+          className="brand-name"
+          style={{
+            fontWeight: 800,
+            letterSpacing: "0.04em",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {t.brandShort}
         </span>
       </a>
       <div className="mobile-nav-actions">
@@ -819,12 +835,32 @@ function Welcome({ onExplore, language }) {
           textAlign: "center",
         }}
       >
-        <h1 className="welcome-company-name">
-          SRI GURU
-          <br />
-          VISHWANATHESHWARA
-          <br />
-          TRAVELS
+        <img
+          src={logo}
+          alt="Sri Guru Vishwanatheshwara Travels"
+          className="welcome-logo"
+          style={{
+            display: "block",
+            width: "min(78vw, 520px)",
+            maxHeight: "58svh",
+            height: "auto",
+            objectFit: "contain",
+            margin: "0 auto 22px",
+          }}
+        />
+        <h1
+          className="welcome-company-name"
+          style={{
+            margin: "0 auto 18px",
+            maxWidth: "100%",
+            fontSize: "clamp(1.15rem, 3.2vw, 2rem)",
+            lineHeight: 1.25,
+            fontWeight: 800,
+            letterSpacing: "0.035em",
+            textAlign: "center",
+          }}
+        >
+          {t.brandName}
         </h1>
         <p className="welcome-devotional-line">
           ದೈವಿಕ ಕ್ಷೇತ್ರಗಳ ಪವಿತ್ರ ಯಾತ್ರೆ — ಭಕ್ತಿಯೊಂದಿಗೆ, ನಂಬಿಕೆಯೊಂದಿಗೆ.
