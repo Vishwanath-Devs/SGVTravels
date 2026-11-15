@@ -1,6 +1,4 @@
-
 import { useEffect, useState } from "react";
-
 import {
   ArrowRight,
   ArrowUpRight,
@@ -20,32 +18,170 @@ import {
   Images,
   MessageCircle,
 } from "lucide-react";
-
 import packages, { loadPackages } from "./data/packages";
-
 /* =========================================
    SGV TRAVELS CONFIGURATION
 ========================================= */
-
 const TRAVEL_CONTACT_NUMBER = "9353720254";
 const COMPANY_NAME = "SRI GURU VISHWANATHESHWARA TRAVELS";
 const INSTAGRAM_URL = "https://www.instagram.com/vishwa_tours.54?psln=bzU5a3A5cGszN3No";
-
 /* =========================================
-   DEVOTIONAL DESTINATION IMAGES
+   GOOGLE SHEETS GALLERY CONFIGURATION
 ========================================= */
+// Paste the published CSV URL of the GALLERY Google Sheet here.
+// The sheet must be published to the web and its first row must contain: Image Link
+const GALLERY_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSvj0y_QJHTFvCr2FnEel2ZR30gBpVpbvMtA8mHCJteTXQR2L29HH1U9savVD5H6NAPxWn6omI85ULx/pub?gid=0&single=true&output=csv";
 
-const gallery = [
-  "https://d34vm3j4h7f97z.cloudfront.net/optimized/2X/3/350a1bf4edd2623969af041eca54692c4183bb40_2_690x458.jpeg",
-  "https://upload.wikimedia.org/wikipedia/commons/f/fa/Badrinath_Temple_-_OCT_2014.jpg",
-  "https://bsmedia.business-standard.com/_media/bs/img/article/2020-03/14/full/1584189416-9849.png",
-  "https://yoglica.com/static/media/arulmigu%20ramanathaswamy%20temple.eb1afa4bcc6a658fa276.webp",
-];
+function getDriveFileId(value) {
+  const input = String(value || "").trim();
+  if (!input) return "";
+
+  const patterns = [
+    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/uc\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/open\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i,
+    /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i,
+    /[?&]id=([a-zA-Z0-9_-]+)/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = input.match(pattern);
+    if (match) return match[1];
+  }
+  return "";
+}
+
+function getDisplayImageUrl(value) {
+  const input = String(value || "").trim();
+  if (!input) return "";
+
+  const fileId = getDriveFileId(input);
+  if (fileId) {
+    // Use Google's direct image host for embedding in website <img> elements.
+    // Drive files must be shared as "Anyone with the link – Viewer".
+    return `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w1600`;
+  }
+
+  // Remove common wrapping quotes/angle brackets copied from documents or chats.
+  return input.replace(/^<|>$/g, "").replace(/^['"]|['"]$/g, "").trim();
+}
+
+function handleGalleryImageError(event) {
+  const image = event.currentTarget;
+  const fileId = getDriveFileId(image.currentSrc || image.src);
+  if (!fileId) {
+    image.onerror = null;
+    return;
+  }
+
+  const fallbackUrls = [
+    `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1600`,
+    `https://drive.google.com/uc?export=view&id=${encodeURIComponent(fileId)}`,
+  ];
+  const fallbackIndex = Number(image.dataset.fallbackIndex || 0);
+
+  if (fallbackIndex < fallbackUrls.length) {
+    image.dataset.fallbackIndex = String(fallbackIndex + 1);
+    image.src = fallbackUrls[fallbackIndex];
+  } else {
+    image.onerror = null;
+  }
+}
+
+function getGalleryCSVUrl(value) {
+  const input = String(value || "").trim();
+  if (!input || input.includes("PASTE_PUBLISHED_GALLERY_SHEET_CSV_URL_HERE")) {
+    return "";
+  }
+
+  // Accept a Google Sheets published-to-web URL ending in /pubhtml as well.
+  if (input.includes("/pubhtml")) {
+    return input.replace("/pubhtml", "/pub") + (input.includes("?") ? "&output=csv" : "?output=csv");
+  }
+
+  // Also accept a normal Google Sheets edit/share URL and convert it to CSV export.
+  const sheetMatch = input.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+  if (sheetMatch && input.includes("/edit")) {
+    const gidMatch = input.match(/[?&#]gid=(\d+)/);
+    return `https://docs.google.com/spreadsheets/d/${sheetMatch[1]}/export?format=csv${gidMatch ? `&gid=${gidMatch[1]}` : ""}`;
+  }
+
+  return input;
+}
+
+function parseGalleryCSV(csv) {
+  const rows = [];
+  let row = [];
+  let value = "";
+  let quoted = false;
+
+  for (let i = 0; i < csv.length; i += 1) {
+    const char = csv[i];
+    const next = csv[i + 1];
+
+    if (char === '"' && quoted && next === '"') {
+      value += '"';
+      i += 1;
+    } else if (char === '"') {
+      quoted = !quoted;
+    } else if (char === "," && !quoted) {
+      row.push(value.trim());
+      value = "";
+    } else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && next === "\n") i += 1;
+      row.push(value.trim());
+      if (row.some((cell) => cell !== "")) rows.push(row);
+      row = [];
+      value = "";
+    } else {
+      value += char;
+    }
+  }
+
+  row.push(value.trim());
+  if (row.some((cell) => cell !== "")) rows.push(row);
+  if (rows.length < 2) return [];
+
+  const headers = rows[0].map((header) => header.trim().toLowerCase().replace(/[_-]+/g, " "));
+  const findColumn = (...names) => headers.findIndex((header) => names.includes(header));
+  const imageColumn = findColumn("image link", "image url", "image", "photo link", "photo url", "photo");
+  const captionColumn = findColumn("caption", "title", "name");
+  const destinationColumn = findColumn("destination", "place", "location");
+
+  if (imageColumn === -1) {
+    throw new Error('Gallery sheet needs a column named "Image Link".');
+  }
+
+  return rows.slice(1).map((cells, index) => {
+    const imageUrl = getDisplayImageUrl(cells[imageColumn]);
+    return {
+      id: `${imageUrl}-${index}`,
+      imageUrl,
+      caption: captionColumn >= 0 ? cells[captionColumn] || "" : "",
+      destination: destinationColumn >= 0 ? cells[destinationColumn] || "" : "",
+    };
+  }).filter((photo) => photo.imageUrl);
+}
+
+async function loadGalleryPhotos() {
+  const csvUrl = getGalleryCSVUrl(GALLERY_SHEET_CSV_URL);
+  if (!csvUrl) return [];
+
+  const response = await fetch(csvUrl, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Gallery sheet request failed (${response.status}).`);
+  }
+
+  const csv = await response.text();
+  if (csv.trim().startsWith("<!DOCTYPE html") || csv.trim().startsWith("<html")) {
+    throw new Error("Google Sheets returned a web page instead of CSV. Publish the gallery sheet to the web as CSV.");
+  }
+  return parseGalleryCSV(csv);
+}
 
 /* =========================================
    WEBSITE TRANSLATIONS
 ========================================= */
-
 const translations = {
   en: {
     language: "Language",
@@ -103,6 +239,10 @@ const translations = {
     travelInspiration: "SACRED PLACES AND BEAUTIFUL MEMORIES",
     placesExplore: "Glimpses of Divine Destinations",
     galleryDescription: "Every temple has a story, every sacred place brings peace, and every pilgrimage creates memories to cherish.",
+    moreImages: "More Images",
+    backToTravel: "Back to SGV Travels",
+    allTravelPhotos: "Travel Memories",
+    galleryLoading: "Loading gallery...",
     planNextTrip: "BEGIN YOUR PILGRIMAGE",
     tellUs: "Where would",
     wantToGo: "you like to seek blessings?",
@@ -168,7 +308,6 @@ const translations = {
     welcomeSubtitle: "A trusted companion for your sacred journeys.",
     devotionalLine: "With divine blessings, every destination becomes a beautiful experience.",
   },
-
   kn: {
     language: "ಭಾಷೆ",
     home: "ಮುಖಪುಟ",
@@ -225,6 +364,10 @@ const translations = {
     travelInspiration: "ಪವಿತ್ರ ಸ್ಥಳಗಳು ಮತ್ತು ಸುಂದರ ನೆನಪುಗಳು",
     placesExplore: "ದೈವಿಕ ಸ್ಥಳಗಳ ಸುಂದರ ನೋಟ",
     galleryDescription: "ಪ್ರತಿಯೊಂದು ದೇವಾಲಯಕ್ಕೂ ತನ್ನದೇ ಆದ ಇತಿಹಾಸವಿದೆ. ಪ್ರತಿಯೊಂದು ಪವಿತ್ರ ಸ್ಥಳವೂ ಮನಸ್ಸಿಗೆ ಶಾಂತಿ ನೀಡುತ್ತದೆ.",
+    moreImages: "ಇನ್ನಷ್ಟು ಚಿತ್ರಗಳು",
+    backToTravel: "SGV ಟ್ರಾವೆಲ್ಸ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+    allTravelPhotos: "ಪ್ರಯಾಣದ ನೆನಪುಗಳು",
+    galleryLoading: "ಚಿತ್ರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
     planNextTrip: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆಯನ್ನು ಆರಂಭಿಸಿ",
     tellUs: "ನೀವು ಎಲ್ಲಿಗೆ",
     wantToGo: "ಯಾತ್ರೆ ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?",
@@ -290,7 +433,6 @@ const translations = {
     welcomeSubtitle: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆಯ ನಂಬಿಕೆಯ ಸಂಗಾತಿ.",
     devotionalLine: "ದೈವಿಕ ಆಶೀರ್ವಾದದೊಂದಿಗೆ ಪ್ರತಿಯೊಂದು ಸ್ಥಳವೂ ಸುಂದರ ಅನುಭವವಾಗಲಿ.",
   },
-
   hi: {
     language: "भाषा",
     home: "होम",
@@ -347,6 +489,10 @@ const translations = {
     travelInspiration: "पवित्र स्थान और सुंदर यादें",
     placesExplore: "दिव्य स्थलों की झलक",
     galleryDescription: "हर मंदिर की अपनी कहानी है। हर पवित्र स्थान मन को शांति देता है और हर तीर्थ यात्रा सुंदर यादें बनाती है।",
+    moreImages: "और तस्वीरें देखें",
+    backToTravel: "SGV Travels पर वापस जाएँ",
+    allTravelPhotos: "यात्रा की यादें",
+    galleryLoading: "गैलरी लोड हो रही है...",
     planNextTrip: "अपनी पवित्र यात्रा शुरू करें",
     tellUs: "हमें बताएँ कि आप",
     wantToGo: "कहाँ दर्शन करना चाहते हैं?",
@@ -413,53 +559,41 @@ const translations = {
     devotionalLine: "ईश्वर के आशीर्वाद से हर स्थान एक सुंदर अनुभव बने।",
   },
 };
-
 /* =========================================
    HELPER FUNCTIONS
 ========================================= */
-
-
 function formatDate(value, language) {
   if (value === null || value === undefined || String(value).trim() === "") {
     return translations[language].contactDates;
   }
-
   const input = String(value).trim();
   let date = null;
-
   // Google Sheets date serial number
   if (/^\d{5}(\.\d+)?$/.test(input)) {
     const serial = Number(input);
     date = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
   }
-
   // YYYY-MM-DD or YYYY/MM/DD
   if (!date && /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.test(input)) {
     const [, year, month, day] = input.match(
       /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/
     );
-
     date = new Date(Number(year), Number(month) - 1, Number(day));
   }
-
   // DD-MM-YYYY, DD/MM/YYYY, DD.MM.YYYY
   if (!date && /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.test(input)) {
     const [, first, second, year] = input.match(
       /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/
     );
-
     let day = Number(first);
     let month = Number(second);
-
     // If the first number is greater than 12, it must be the day.
     // Otherwise, interpret the date as DD/MM/YYYY.
     if (day <= 12 && month > 12) {
       [day, month] = [month, day];
     }
-
     date = new Date(Number(year), month - 1, day);
   }
-
   // Other date formats supported by JavaScript
   if (!date) {
     const parsed = new Date(input);
@@ -467,7 +601,6 @@ function formatDate(value, language) {
       date = parsed;
     }
   }
-
   if (
     !date ||
     Number.isNaN(date.getTime()) ||
@@ -475,86 +608,67 @@ function formatDate(value, language) {
   ) {
     return translations[language].contactDates;
   }
-
   const locale =
     language === "kn" ? "kn-IN" :
     language === "hi" ? "hi-IN" :
     "en-IN";
-
   return date.toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
 }
-
-
 function formatPrice(value, language) {
   if (value === null || value === undefined || value === "") {
     return translations[language].contactPrice;
   }
-
   const amount = Number(value);
-
   if (!Number.isFinite(amount)) {
     return String(value);
   }
-
   const locale =
     language === "kn" ? "kn-IN" :
     language === "hi" ? "hi-IN" :
     "en-IN";
-
   return `₹${amount.toLocaleString(locale)}`;
 }
-
 function normalizePackage(item, language) {
   const rawStatus = String(item.status || "upcoming")
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, "_");
-
   const statusAliases = {
     complete: "completed",
     finished: "completed",
     closed: "completed",
     past: "completed",
-
     on_going: "ongoing",
     in_progress: "ongoing",
     running: "ongoing",
-
     nexttrip: "next_trip",
-
     available: "upcoming",
     active: "upcoming",
     open: "upcoming",
     planned: "upcoming",
   };
-
   const normalizedStatus =
     statusAliases[rawStatus] || rawStatus;
-
   const validStatuses = [
     "completed",
     "ongoing",
     "next_trip",
     "upcoming",
   ];
-
   const status = validStatuses.includes(normalizedStatus)
     ? normalizedStatus
     : "upcoming";
-
   const statusLabels = {
     upcoming: translations[language].upcoming,
     ongoing: translations[language].ongoing,
     next_trip: translations[language].nextTripStatus,
     completed: translations[language].completed,
   };
-
   const mainImage = item.photo_url || item.image || "";
-
   const packageGallery = Array.isArray(item.gallery)
     ? item.gallery
     : Array.isArray(item.images)
@@ -562,7 +676,6 @@ function normalizePackage(item, language) {
       : mainImage
         ? [mainImage]
         : [];
-
   return {
     id: String(item.id),
     name: item.name || translations[language].untitledPackage,
@@ -582,16 +695,13 @@ function normalizePackage(item, language) {
     contactNumber: item.contact_number || item.contactNumber || "",
   };
 }
-
 /* =========================================
    LANGUAGE SELECT
 ========================================= */
-
 function LanguageSelect({ language, setLanguage, className = "" }) {
   return (
     <label className={`language-select ${className}`}>
       <span>{translations[language].language}</span>
-
       <select
         value={language}
         onChange={(e) => setLanguage(e.target.value)}
@@ -604,15 +714,12 @@ function LanguageSelect({ language, setLanguage, className = "" }) {
     </label>
   );
 }
-
 /* =========================================
    HEADER
 ========================================= */
-
 function Header({ onBooking, language, setLanguage }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const t = translations[language];
-
   const links = [
     [t.home, "#home"],
     [t.about, "#about"],
@@ -621,27 +728,23 @@ function Header({ onBooking, language, setLanguage }) {
     [t.gallery, "#gallery"],
     [t.contact, "#contact"],
   ];
-
   return (
     <header className="navbar">
       <a className="brand" href="#home">
         <span className="brand-mark">
           <Compass size={25} />
         </span>
-
         <span>
           SGV <b>TRAVELS</b>
           <small>{t.footerTagline}</small>
         </span>
       </a>
-
       <div className="mobile-nav-actions">
         <LanguageSelect
           language={language}
           setLanguage={setLanguage}
           className="mobile-language-select"
         />
-
         <button
           type="button"
           className="mobile-menu"
@@ -653,7 +756,6 @@ function Header({ onBooking, language, setLanguage }) {
           {menuOpen ? <X size={23} /> : <Menu size={23} />}
         </button>
       </div>
-
       <nav
         id="primary-navigation"
         className={menuOpen ? "nav-links open" : "nav-links"}
@@ -663,13 +765,11 @@ function Header({ onBooking, language, setLanguage }) {
             {label}
           </a>
         ))}
-
         <LanguageSelect
           language={language}
           setLanguage={setLanguage}
           className="desktop-language-select"
         />
-
         <button
           type="button"
           className="nav-cta"
@@ -684,14 +784,11 @@ function Header({ onBooking, language, setLanguage }) {
     </header>
   );
 }
-
 /* =========================================
    WELCOME PAGE
 ========================================= */
-
 function Welcome({ onExplore, language }) {
   const t = translations[language];
-
   return (
     <section
       className="welcome"
@@ -708,7 +805,6 @@ function Welcome({ onExplore, language }) {
       }}
     >
       <div className="welcome-overlay" />
-
       <div
         className="welcome-content"
         style={{
@@ -730,11 +826,9 @@ function Welcome({ onExplore, language }) {
           <br />
           TRAVELS
         </h1>
-
         <p className="welcome-devotional-line">
           ದೈವಿಕ ಕ್ಷೇತ್ರಗಳ ಪವಿತ್ರ ಯಾತ್ರೆ — ಭಕ್ತಿಯೊಂದಿಗೆ, ನಂಬಿಕೆಯೊಂದಿಗೆ.
         </p>
-
         <button
           type="button"
           className="primary-button"
@@ -750,14 +844,11 @@ function Welcome({ onExplore, language }) {
     </section>
   );
 }
-
 /* =========================================
    HERO SECTION
 ========================================= */
-
 function Hero({ language }) {
   const t = translations[language];
-
   return (
     <section className="hero" id="home">
       <div
@@ -782,32 +873,25 @@ function Hero({ language }) {
           backgroundRepeat: "no-repeat",
         }}
       />
-
       <div className="hero-content">
         <span className="eyebrow light">{t.discoverAdventure}</span>
-
         <h1>
           {t.findJourney}
           <br />
           {t.worthTaking}
         </h1>
-
         <p>{t.heroText}</p>
-
         <a href="#packages" className="primary-button">
           {t.explorePackages} <ArrowRight size={18} />
         </a>
       </div>
-
       <div className="hero-caption">{t.findDestination}</div>
     </section>
   );
 }
-
 /* =========================================
    SECTION HEADING
 ========================================= */
-
 function SectionHeading({ eyebrow, title, description }) {
   return (
     <div className="section-heading">
@@ -817,14 +901,11 @@ function SectionHeading({ eyebrow, title, description }) {
     </div>
   );
 }
-
 /* =========================================
    PACKAGE CARD
 ========================================= */
-
 function PackageCard({ tour, onDetails, language }) {
   const t = translations[language];
-
   return (
     <article className="package-card">
       <div className="package-image">
@@ -836,41 +917,33 @@ function PackageCard({ tour, onDetails, language }) {
             <span>{t.packageImageUnavailable}</span>
           </div>
         )}
-
         <span className={`status ${tour.statusClass}`}>
           {tour.status}
         </span>
-
         {tour.image && (
           <span className="package-photo-count">
             <Images size={14} /> {tour.gallery.length || 1} {t.photo}
           </span>
         )}
       </div>
-
       <div className="package-content">
         <span className="package-location">
           <MapPin size={14} /> {tour.location}
         </span>
-
         <h3>{tour.name}</h3>
-
         <div className="package-meta">
           <span>
             <Clock3 size={15} /> {tour.duration}
           </span>
-
           <span>
             <CalendarDays size={15} /> {tour.date}
           </span>
         </div>
-
         <div className="package-bottom">
           <div>
             <small>{t.packagePrice}</small>
             <strong>{tour.price}</strong>
           </div>
-
           <button
             type="button"
             className="details-button"
@@ -883,39 +956,30 @@ function PackageCard({ tour, onDetails, language }) {
     </article>
   );
 }
-
 /* =========================================
    PACKAGE DETAILS MODAL
 ========================================= */
-
 function PackageDetails({ tour, onClose, onBooking, language }) {
   const [activeImage, setActiveImage] = useState(0);
   const t = translations[language];
-
   useEffect(() => {
     setActiveImage(0);
   }, [tour]);
-
   if (!tour) return null;
-
   const images = tour.gallery || [];
-
   const safePhone = (
     tour.contactNumber || TRAVEL_CONTACT_NUMBER
   ).replace(/[^\d+]/g, "");
-
   function previousImage() {
     setActiveImage((current) =>
       current === 0 ? images.length - 1 : current - 1
     );
   }
-
   function nextImage() {
     setActiveImage((current) =>
       current === images.length - 1 ? 0 : current + 1
     );
   }
-
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
@@ -930,7 +994,6 @@ function PackageDetails({ tour, onClose, onBooking, language }) {
         >
           <X />
         </button>
-
         <div className="tour-gallery">
           {images.length > 0 ? (
             <img
@@ -944,7 +1007,6 @@ function PackageDetails({ tour, onClose, onBooking, language }) {
               <span>{t.packageImageUnavailable}</span>
             </div>
           )}
-
           {images.length > 1 && (
             <>
               <button
@@ -955,7 +1017,6 @@ function PackageDetails({ tour, onClose, onBooking, language }) {
               >
                 <ChevronLeft />
               </button>
-
               <button
                 type="button"
                 className="gallery-arrow gallery-next"
@@ -964,14 +1025,12 @@ function PackageDetails({ tour, onClose, onBooking, language }) {
               >
                 <ChevronRight />
               </button>
-
               <span className="gallery-counter">
                 {activeImage + 1} / {images.length}
               </span>
             </>
           )}
         </div>
-
         {images.length > 1 && (
           <div className="details-thumbnails">
             {images.map((image, index) => (
@@ -987,31 +1046,23 @@ function PackageDetails({ tour, onClose, onBooking, language }) {
             ))}
           </div>
         )}
-
         <div className="details-body">
           <span className="eyebrow">{tour.location}</span>
-
           <h2 className="details-package-title">{tour.name}</h2>
-
           <p className="details-description">{tour.description}</p>
-
           <div className="details-facts">
             <span>
               <Clock3 /> {tour.duration}
             </span>
-
             <span>
               <CalendarDays /> {tour.date}
             </span>
-
             <span>
               <CheckCircle2 /> {tour.status}
             </span>
           </div>
-
           <div className="detail-section organizer-section">
             <h3>{t.contactSGV}</h3>
-
             <div className="organizer-row">
               <div className="organizer-contact-info">
                 <strong>{t.packageContact}</strong>
@@ -1019,13 +1070,11 @@ function PackageDetails({ tour, onClose, onBooking, language }) {
               </div>
             </div>
           </div>
-
           <div className="details-price">
             <div className="details-price-info">
               <small>{t.packagePrice}</small>
               <strong>{tour.price}</strong>
             </div>
-
             <div className="package-action-buttons">
               <a
                 className="call-now-button"
@@ -1037,7 +1086,6 @@ function PackageDetails({ tour, onClose, onBooking, language }) {
                 </span>
                 <span>{t.callNow}</span>
               </a>
-
               <button
                 type="button"
                 className="primary-button package-enquire-button"
@@ -1048,21 +1096,17 @@ function PackageDetails({ tour, onClose, onBooking, language }) {
               </button>
             </div>
           </div>
-
           <p className="small-note">{t.confirmDetails}</p>
         </div>
       </div>
     </div>
   );
 }
-
 /* =========================================
    WHATSAPP BOOKING FORM
 ========================================= */
-
 function Booking({ selectedTour, tours, language }) {
   const t = translations[language];
-
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -1070,46 +1114,36 @@ function Booking({ selectedTour, tours, language }) {
     travellers: "1",
     message: "",
   });
-
   const [error, setError] = useState("");
-
   useEffect(() => {
     setForm((previous) => ({
       ...previous,
       tour: selectedTour || "",
     }));
-
     setError("");
   }, [selectedTour]);
-
   function updateField(e) {
     setForm((previous) => ({
       ...previous,
       [e.target.name]: e.target.value,
     }));
-
     setError("");
   }
-
   function handleSubmit(e) {
     e.preventDefault();
     setError("");
-
     const selectedPackage = tours.find(
       (tour) => String(tour.id) === String(form.tour)
     );
-
     const serviceLabels = {
       "service:bus-train": t.busTrainService,
       other: t.other,
     };
-
     const selectedDescription = selectedPackage
       ? `${t.selectedPackage}: ${selectedPackage.name}`
       : serviceLabels[form.tour]
         ? `${t.selectedService}: ${serviceLabels[form.tour]}`
         : t.destinationNotSpecified;
-
     const whatsappMessage = [
       `Hello ${COMPANY_NAME}, I would like to make an enquiry.`,
       "",
@@ -1121,42 +1155,33 @@ function Booking({ selectedTour, tours, language }) {
     ]
       .filter(Boolean)
       .join("\n");
-
     const whatsappUrl =
       `https://wa.me/91${TRAVEL_CONTACT_NUMBER}?text=${encodeURIComponent(whatsappMessage)}`;
-
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   }
-
   return (
     <section className="booking-section" id="booking">
       <div className="booking-info">
         <span className="eyebrow light">{t.planNextTrip}</span>
-
         <h2>
           {t.tellUs}
           <br />
           {t.wantToGo}
         </h2>
-
         <p>{t.bookingDescription}</p>
-
         <div className="booking-promise">
           <ShieldCheck size={23} />
           <span>{t.personalAssistance}</span>
         </div>
       </div>
-
       <form className="booking-form" onSubmit={handleSubmit}>
         <h3>{t.sendAnEnquiryTitle}</h3>
         <p>{t.shareDetails}</p>
-
         {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
-
         <label>
           {t.yourName}
           <input
@@ -1169,7 +1194,6 @@ function Booking({ selectedTour, tours, language }) {
             required
           />
         </label>
-
         <label>
           {t.phoneNumber}
           <input
@@ -1183,7 +1207,6 @@ function Booking({ selectedTour, tours, language }) {
             required
           />
         </label>
-
         <label>
           {t.tourService}
           <select
@@ -1192,18 +1215,15 @@ function Booking({ selectedTour, tours, language }) {
             onChange={updateField}
           >
             <option value="">{t.selectPackage}</option>
-
             {tours.map((tour) => (
               <option key={tour.id} value={String(tour.id)}>
                 {tour.name}
               </option>
             ))}
-
             <option value="service:bus-train">{t.busTrain}</option>
             <option value="other">{t.otherEnquiry}</option>
           </select>
         </label>
-
         <label>
           {t.travellers}
           <input
@@ -1215,7 +1235,6 @@ function Booking({ selectedTour, tours, language }) {
             required
           />
         </label>
-
         <label>
           {t.message}
           <textarea
@@ -1226,7 +1245,6 @@ function Booking({ selectedTour, tours, language }) {
             rows="3"
           />
         </label>
-
         <button
           className="primary-button submit-button"
           type="submit"
@@ -1234,17 +1252,14 @@ function Booking({ selectedTour, tours, language }) {
           {t.submitEnquiry}
           <ArrowRight size={18} />
         </button>
-
         <small className="form-note">{t.enquirySentTo}</small>
       </form>
     </section>
   );
 }
-
 /* =========================================
    INSTAGRAM SVG ICON
 ========================================= */
-
 function InstagramIcon({ size = 20 }) {
   return (
     <svg
@@ -1264,11 +1279,9 @@ function InstagramIcon({ size = 20 }) {
     </svg>
   );
 }
-
 /* =========================================
    PACKAGE STATUS SELECTOR
 ========================================= */
-
 function PackageStatusSelector({
   tours,
   selectedStatus,
@@ -1276,7 +1289,6 @@ function PackageStatusSelector({
   language,
 }) {
   const t = translations[language];
-
   const statusOptions = [
     {
       id: "completed",
@@ -1303,16 +1315,13 @@ function PackageStatusSelector({
       color: "#15803d",
     },
   ];
-
   return (
     <div className="status-filter-grid">
       {statusOptions.map((option) => {
         const count = tours.filter(
           (tour) => tour.statusKey === option.id
         ).length;
-
         const active = selectedStatus === option.id;
-
         return (
           <button
             key={option.id}
@@ -1334,11 +1343,9 @@ function PackageStatusSelector({
             >
               {option.symbol}
             </span>
-
             <span className="status-filter-label">
               {option.label}
             </span>
-
             <span className="status-filter-count">
               {count} {count === 1 ? "Package" : "Packages"}
             </span>
@@ -1348,54 +1355,45 @@ function PackageStatusSelector({
     </div>
   );
 }
-
 /* =========================================
    MAIN PUBLIC WEBSITE
 ========================================= */
-
 function PublicWebsite() {
   const [showWelcome, setShowWelcome] = useState(true);
   const [selectedTour, setSelectedTour] = useState(null);
   const [bookingTour, setBookingTour] = useState("");
-  const [selectedGalleryImage, setSelectedGalleryImage] = useState(null);
-
+  const [selectedGalleryIndex, setSelectedGalleryIndex] = useState(null);
+  const [showFullGallery, setShowFullGallery] = useState(false);
+  const [galleryPhotos, setGalleryPhotos] = useState([]);
+  const [galleryLoading, setGalleryLoading] = useState(true);
+  const [touchStartX, setTouchStartX] = useState(null);
   const [selectedPackageStatus, setSelectedPackageStatus] = useState(null);
-
   // Google Sheets package data
   const [tours, setTours] = useState(packages);
   const [packagesLoading, setPackagesLoading] = useState(true);
-
   const [language, setLanguageState] = useState(() => {
     try {
       const saved = localStorage.getItem("sgv-language");
-
       return ["en", "kn", "hi"].includes(saved) ? saved : "en";
     } catch {
       return "en";
     }
   });
-
   const t = translations[language];
-
   const safeTravelPhone = TRAVEL_CONTACT_NUMBER.replace(/[^\d+]/g, "");
-
   /* =========================================
      LOAD PACKAGES FROM GOOGLE SHEETS
   ========================================= */
-
   useEffect(() => {
     let active = true;
-
     async function fetchPackages() {
       try {
         const sheetPackages = await loadPackages();
-
         if (active) {
           setTours(sheetPackages);
         }
       } catch (error) {
         console.error("Google Sheets loading error:", error);
-
         if (active) {
           setTours(packages);
         }
@@ -1405,59 +1403,203 @@ function PublicWebsite() {
         }
       }
     }
-
     fetchPackages();
-
     return () => {
       active = false;
     };
   }, []);
-
+  // Load the main travel gallery independently from tour-package photos.
+  useEffect(() => {
+    let active = true;
+    async function fetchGallery() {
+      try {
+        const photos = await loadGalleryPhotos();
+        if (active) setGalleryPhotos(photos);
+      } catch (error) {
+        console.error("Google Sheets gallery loading error:", error);
+        if (active) setGalleryPhotos([]);
+      } finally {
+        if (active) setGalleryLoading(false);
+      }
+    }
+    fetchGallery();
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (selectedGalleryIndex === null) return undefined;
+    function handleGalleryKeydown(event) {
+      if (event.key === "Escape") setSelectedGalleryIndex(null);
+      if (event.key === "ArrowLeft") {
+        setSelectedGalleryIndex((current) =>
+          current === null ? null : (current - 1 + galleryPhotos.length) % galleryPhotos.length
+        );
+      }
+      if (event.key === "ArrowRight") {
+        setSelectedGalleryIndex((current) =>
+          current === null ? null : (current + 1) % galleryPhotos.length
+        );
+      }
+    }
+    window.addEventListener("keydown", handleGalleryKeydown);
+    return () => window.removeEventListener("keydown", handleGalleryKeydown);
+  }, [selectedGalleryIndex, galleryPhotos.length]);
+  function openGalleryPhoto(index) {
+    setSelectedGalleryIndex(index);
+  }
+  function showPreviousGalleryPhoto() {
+    setSelectedGalleryIndex((current) =>
+      current === null ? null : (current - 1 + galleryPhotos.length) % galleryPhotos.length
+    );
+  }
+  function showNextGalleryPhoto() {
+    setSelectedGalleryIndex((current) =>
+      current === null ? null : (current + 1) % galleryPhotos.length
+    );
+  }
+  function handleGalleryTouchEnd(event) {
+    if (touchStartX === null) return;
+    const deltaX = event.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(deltaX) > 45) {
+      if (deltaX > 0) showPreviousGalleryPhoto();
+      else showNextGalleryPhoto();
+    }
+    setTouchStartX(null);
+  }
   function setLanguage(value) {
     if (!["en", "kn", "hi"].includes(value)) return;
-
     setLanguageState(value);
-
     try {
       localStorage.setItem("sgv-language", value);
     } catch {
       // Language selection still works if browser storage is unavailable.
     }
   }
-
   const localizedTours = tours.map((tour) =>
     normalizePackage(tour, language)
   );
-
   const filteredTours = selectedPackageStatus
     ? localizedTours.filter(
         (tour) => tour.statusKey === selectedPackageStatus
       )
     : [];
-
   const selectedStatusLabel = {
     completed: t.completed,
     ongoing: t.ongoing,
     next_trip: t.nextTripStatus,
     upcoming: t.upcoming,
   };
-
   function openBooking(selection = "") {
     const selectedValue =
       selection && typeof selection === "object"
         ? String(selection.id)
         : selection;
-
     setBookingTour(selectedValue || "");
     setSelectedTour(null);
-
     setTimeout(() => {
       document.getElementById("booking")?.scrollIntoView({
         behavior: "smooth",
       });
     }, 100);
   }
-
+  if (showFullGallery) {
+    return (
+      <div className="full-gallery-page">
+        <header className="full-gallery-header">
+          <button
+            type="button"
+            className="gallery-back-button"
+            onClick={() => setShowFullGallery(false)}
+          >
+            <ChevronLeft size={18} />
+            {t.backToTravel}
+          </button>
+          <span className="full-gallery-brand">SGV TRAVELS</span>
+        </header>
+        <main className="full-gallery-main">
+          <div className="full-gallery-heading">
+            <span className="eyebrow">{t.travelInspiration}</span>
+            <h1>{t.allTravelPhotos}</h1>
+            <p>{t.galleryDescription}</p>
+          </div>
+          {galleryLoading ? (
+            <div className="full-gallery-state">{t.galleryLoading}</div>
+          ) : galleryPhotos.length ? (
+            <div className="gallery-masonry-grid">
+              {galleryPhotos.map((photo, index) => (
+                <button
+                  type="button"
+                  className="gallery-masonry-item"
+                  key={photo.id || photo.imageUrl}
+                  onClick={() => openGalleryPhoto(index)}
+                  aria-label={`${t.gallery} ${index + 1}`}
+                >
+                  <img src={photo.imageUrl} alt={photo.caption || photo.destination || `${t.gallery} ${index + 1}`} loading="lazy" onError={handleGalleryImageError} />
+                  {(photo.caption || photo.destination) && (
+                    <span className="gallery-masonry-caption">
+                      {photo.caption || photo.destination}
+                      {photo.caption && photo.destination ? ` · ${photo.destination}` : ""}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="full-gallery-state">No photos have been added yet.</div>
+          )}
+        </main>
+        {selectedGalleryIndex !== null && galleryPhotos[selectedGalleryIndex] && (
+          <div
+            className="image-lightbox gallery-viewer"
+            onClick={() => setSelectedGalleryIndex(null)}
+            onTouchStart={(event) => setTouchStartX(event.touches[0].clientX)}
+            onTouchEnd={handleGalleryTouchEnd}
+          >
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() => setSelectedGalleryIndex(null)}
+              aria-label={t.close}
+            >
+              <X />
+            </button>
+            <button
+              type="button"
+              className="gallery-arrow gallery-prev"
+              onClick={(event) => { event.stopPropagation(); showPreviousGalleryPhoto(); }}
+              aria-label={t.previousPhoto}
+            >
+              <ChevronLeft />
+            </button>
+            <img
+              src={galleryPhotos[selectedGalleryIndex].imageUrl}
+              alt={galleryPhotos[selectedGalleryIndex].caption || t.allTravelPhotos}
+              onError={handleGalleryImageError}
+              onClick={(event) => event.stopPropagation()}
+              draggable="false"
+            />
+            <button
+              type="button"
+              className="gallery-arrow gallery-next"
+              onClick={(event) => { event.stopPropagation(); showNextGalleryPhoto(); }}
+              aria-label={t.nextPhoto}
+            >
+              <ChevronRight />
+            </button>
+            <div className="gallery-viewer-counter">
+              {selectedGalleryIndex + 1} / {galleryPhotos.length}
+            </div>
+            {(galleryPhotos[selectedGalleryIndex].caption || galleryPhotos[selectedGalleryIndex].destination) && (
+              <div className="gallery-viewer-caption">
+                {galleryPhotos[selectedGalleryIndex].caption || galleryPhotos[selectedGalleryIndex].destination}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <>
       {showWelcome ? (
@@ -1472,12 +1614,9 @@ function PublicWebsite() {
             language={language}
             setLanguage={setLanguage}
           />
-
           <main>
             <Hero language={language} />
-
             {/* INTRO STRIP */}
-
             <section className="intro-strip">
               <span>{t.exploreWithSGV}</span>
               <p>{t.goodCompany}</p>
@@ -1485,16 +1624,13 @@ function PublicWebsite() {
                 {t.discoverStory} <ArrowUpRight size={16} />
               </a>
             </section>
-
             {/* PACKAGES */}
-
             <section className="section packages-section" id="packages">
               <SectionHeading
                 eyebrow={t.exploreWithUs}
                 title={t.availablePackages}
                 description={t.packagesDescription}
               />
-
               {packagesLoading ? (
                 <div className="package-state">
                   <p>{t.loadingPackages}</p>
@@ -1502,7 +1638,6 @@ function PublicWebsite() {
               ) : localizedTours.length === 0 ? (
                 <div className="package-state">
                   <p>{t.noPackages}</p>
-
                   <button
                     type="button"
                     className="details-button"
@@ -1519,7 +1654,6 @@ function PublicWebsite() {
                     onSelect={setSelectedPackageStatus}
                     language={language}
                   />
-
                   {selectedPackageStatus && (
                     <div className="filtered-packages">
                       <div className="filtered-packages-heading">
@@ -1527,12 +1661,10 @@ function PublicWebsite() {
                           <span className="eyebrow">
                             {t.exploreWithUs}
                           </span>
-
                           <h3>
                             {selectedStatusLabel[selectedPackageStatus]}
                           </h3>
                         </div>
-
                         <button
                           type="button"
                           className="details-button"
@@ -1541,7 +1673,6 @@ function PublicWebsite() {
                           {t.backToStatuses}
                         </button>
                       </div>
-
                       {filteredTours.length > 0 ? (
                         <div className="package-grid">
                           {filteredTours.map((tour) => (
@@ -1560,7 +1691,6 @@ function PublicWebsite() {
                       )}
                     </div>
                   )}
-
                   {!selectedPackageStatus && (
                     <p className="status-selection-hint">
                       {t.selectStatus}
@@ -1569,9 +1699,7 @@ function PublicWebsite() {
                 </>
               )}
             </section>
-
             {/* ABOUT SECTION */}
-
             <section className="about-section" id="about">
               <div className="about-image">
                 <img
@@ -1580,42 +1708,33 @@ function PublicWebsite() {
                   loading="lazy"
                 />
               </div>
-
               <div className="about-copy">
                 <span className="eyebrow">{t.aboutSGV}</span>
-
                 <h2>
                   {t.travelTogether}
                   <br />
                   {t.discoverMore}
                 </h2>
-
                 <p>{t.aboutText}</p>
-
                 <a href="#contact" className="text-link">
                   {t.getInTouch} <ArrowRight size={17} />
                 </a>
               </div>
             </section>
-
             {/* SERVICES */}
-
             <section className="services-section section" id="services">
               <SectionHeading
                 eyebrow={t.travelMadeEasier}
                 title={t.travelAssistance}
                 description={t.servicesDescription}
               />
-
               <div className="service-grid">
                 <article className="service-card">
                   <div className="service-icon">
                     <BusFront size={28} />
                   </div>
-
                   <h3>{t.busBooking}</h3>
                   <p>{t.busDescription}</p>
-
                   <div className="service-actions">
                     <a
                       href={`tel:${safeTravelPhone}`}
@@ -1626,7 +1745,6 @@ function PublicWebsite() {
                       </span>
                       <span>{t.callNow}</span>
                     </a>
-
                     <button
                       type="button"
                       onClick={() => openBooking("service:bus-train")}
@@ -1637,15 +1755,12 @@ function PublicWebsite() {
                     </button>
                   </div>
                 </article>
-
                 <article className="service-card">
                   <div className="service-icon">
                     <TrainFront size={28} />
                   </div>
-
                   <h3>{t.trainBooking}</h3>
                   <p>{t.trainDescription}</p>
-
                   <div className="service-actions">
                     <a
                       href={`tel:${safeTravelPhone}`}
@@ -1656,7 +1771,6 @@ function PublicWebsite() {
                       </span>
                       <span>{t.callNow}</span>
                     </a>
-
                     <button
                       type="button"
                       onClick={() => openBooking("service:bus-train")}
@@ -1668,57 +1782,57 @@ function PublicWebsite() {
                   </div>
                 </article>
               </div>
-
               <p className="demo-note">{t.transportNote}</p>
             </section>
-
             {/* GALLERY */}
-
             <section className="gallery-section section" id="gallery">
               <SectionHeading
                 eyebrow={t.travelInspiration}
                 title={t.placesExplore}
                 description={t.galleryDescription}
               />
-
               <div className="gallery-grid">
-                {gallery.map((image, index) => (
+                {galleryPhotos.slice(0, 6).map((photo, index) => (
                   <button
                     type="button"
                     className="gallery-image"
-                    key={image}
-                    onClick={() => setSelectedGalleryImage(image)}
+                    key={photo.id || photo.imageUrl}
+                    onClick={() => openGalleryPhoto(index)}
                     aria-label={`${t.gallery} ${index + 1}`}
                   >
                     <img
-                      src={image}
-                      alt={`${t.placesExplore} ${index + 1}`}
+                      src={photo.imageUrl}
+                      alt={photo.caption || photo.destination || `${t.placesExplore} ${index + 1}`}
                       loading="lazy"
+                      onError={handleGalleryImageError}
                     />
                   </button>
                 ))}
               </div>
+              <div className="gallery-more-wrap">
+                <button
+                  type="button"
+                  className="gallery-more-button"
+                  onClick={() => setShowFullGallery(true)}
+                >
+                  <Images size={17} />
+                  {t.moreImages}
+                  <ArrowRight size={17} />
+                </button>
+              </div>
             </section>
-
             {/* BOOKING */}
-
             <Booking
               selectedTour={bookingTour}
               tours={tours}
               language={language}
             />
-
             {/* CONTACT */}
-
             <section className="contact-section section" id="contact">
               <span className="eyebrow">{t.contact}</span>
-
               <h2>{t.planJourney}</h2>
-
               <p>{t.contactText}</p>
-
               <p>{t.contactText2}</p>
-
               <div className="contact-social-links">
                 <a
                   href={`tel:+91${TRAVEL_CONTACT_NUMBER}`}
@@ -1727,7 +1841,6 @@ function PublicWebsite() {
                   <Phone size={20} />
                   <span>Call Us</span>
                 </a>
-
                 <a
                   href={`https://wa.me/91${TRAVEL_CONTACT_NUMBER.replace(/\D/g, "")}`}
                   className="contact-social-button whatsapp-contact"
@@ -1737,7 +1850,6 @@ function PublicWebsite() {
                   <MessageCircle size={20} />
                   <span>WhatsApp</span>
                 </a>
-
                 <a
                   href={INSTAGRAM_URL}
                   className="contact-social-button instagram-contact"
@@ -1747,7 +1859,6 @@ function PublicWebsite() {
                   <InstagramIcon size={20} />
                   <span>Instagram</span>
                 </a>
-
                 <a
                  href="https://www.google.com/maps/place/15%C2%B048'59.7%22N+76%C2%B037'57.8%22E/@15.8165213,76.6327813,446a,77y,325.33h,91.63t/data=!3m7!1e1!3m5!1seTOnRfvsjBx1-56c0wGCuw!2e0!6shttps:%2F%2Fstreetviewpixels-pa.clients6.google.com%2Fv1%2Fthumbnail%3Fcb_client%3Dmaps_sv.tactile%26w%3D900%26h%3D600%26pitch%3D-1.6282474147737815%26panoid%3DeTOnRfvsjBx1-56c0wGCuw%26yaw%3D325.33433990483513!7i13312!8i6656!4m4!3m3!8m2!3d15.816584!4d76.632734?entry=ttu"
                  className="contact-social-button location-contact"
@@ -1760,66 +1871,81 @@ function PublicWebsite() {
               </div>
             </section>
           </main>
-
           {/* FOOTER */}
-
           <footer className="footer">
             <a className="brand footer-brand" href="#home">
               <span className="brand-mark">
                 <Compass size={24} />
               </span>
-
               <span>
                 SGV <b>TRAVELS</b>
                 <small>{t.footerTagline}</small>
               </span>
             </a>
-
             <p>{t.exploreExperienceRemember}</p>
-
             <span className="footer-blessing">{t.footerBlessing}</span>
-
             <span>
               © {new Date().getFullYear()} {COMPANY_NAME}.
               {` ${t.allRights}`}
             </span>
           </footer>
-
           {/* PACKAGE DETAILS */}
-
           <PackageDetails
             tour={selectedTour}
             onClose={() => setSelectedTour(null)}
             onBooking={openBooking}
             language={language}
           />
-
           {/* GALLERY LIGHTBOX */}
-
-          {selectedGalleryImage && (
+          {selectedGalleryIndex !== null && galleryPhotos[selectedGalleryIndex] && (
             <div
-              className="image-lightbox"
-              onClick={() => setSelectedGalleryImage(null)}
+              className="image-lightbox gallery-viewer"
+              onClick={() => setSelectedGalleryIndex(null)}
+              onTouchStart={(event) => setTouchStartX(event.touches[0].clientX)}
+              onTouchEnd={handleGalleryTouchEnd}
             >
               <button
                 type="button"
                 className="modal-close"
-                onClick={() => setSelectedGalleryImage(null)}
+                onClick={() => setSelectedGalleryIndex(null)}
                 aria-label={t.close}
               >
                 <X />
               </button>
-
+              <button
+                type="button"
+                className="gallery-arrow gallery-prev"
+                onClick={(event) => { event.stopPropagation(); showPreviousGalleryPhoto(); }}
+                aria-label={t.previousPhoto}
+              >
+                <ChevronLeft />
+              </button>
               <img
-                src={selectedGalleryImage}
-                alt={t.placesExplore}
-                onClick={(e) => e.stopPropagation()}
+                src={galleryPhotos[selectedGalleryIndex].imageUrl}
+                alt={galleryPhotos[selectedGalleryIndex].caption || t.placesExplore}
+                onError={handleGalleryImageError}
+                onClick={(event) => event.stopPropagation()}
+                draggable="false"
               />
+              <button
+                type="button"
+                className="gallery-arrow gallery-next"
+                onClick={(event) => { event.stopPropagation(); showNextGalleryPhoto(); }}
+                aria-label={t.nextPhoto}
+              >
+                <ChevronRight />
+              </button>
+              <div className="gallery-viewer-counter">
+                {selectedGalleryIndex + 1} / {galleryPhotos.length}
+              </div>
+              {(galleryPhotos[selectedGalleryIndex].caption || galleryPhotos[selectedGalleryIndex].destination) && (
+                <div className="gallery-viewer-caption">
+                  {galleryPhotos[selectedGalleryIndex].caption || galleryPhotos[selectedGalleryIndex].destination}
+                </div>
+              )}
             </div>
           )}
-
           {/* FLOATING CALL & WHATSAPP BUTTONS */}
-
           <div className="floating-contact-buttons">
             <a
               className="call-float"
@@ -1829,7 +1955,6 @@ function PublicWebsite() {
             >
               <Phone size={25} strokeWidth={2.3} />
             </a>
-
             <a
               className="whatsapp-float"
               href={`https://wa.me/91${TRAVEL_CONTACT_NUMBER.replace(/\D/g, "")}`}
@@ -1851,7 +1976,6 @@ function PublicWebsite() {
                   strokeWidth="2"
                   strokeLinejoin="round"
                 />
-
                 <path
                   d="M12.1 10.2c-.3-.7-.7-.7-1-.7h-.8c-.3 0-.7.1-1 .5-.4.4-1.3 1.3-1.3 3.1s1.3 3.6 1.5 3.8c.2.3 2.5 4 6.1 5.4 3 .1 3.6.1 4.2-.1.6-.2 1.9-.8 2.2-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5l-2.2-1.1c-.3-.1-.6-.2-.8.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4Z"
                   fill="currentColor"
@@ -1864,11 +1988,9 @@ function PublicWebsite() {
     </>
   );
 }
-
 /* =========================================
    APPLICATION ENTRY
 ========================================= */
-
 export default function App() {
   return <PublicWebsite />;
 }
