@@ -317,7 +317,7 @@ const translations = {
     devotionalLine: "With divine blessings, every destination becomes a beautiful experience.",
   },
   kn: {
-    language: "ಭಾಷೆ",
+    language: "language",
     home: "ಮುಖಪುಟ",
     about: "ನಮ್ಮ ಬಗ್ಗೆ",
     packages: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳು",
@@ -449,7 +449,7 @@ const translations = {
     devotionalLine: "ದೈವಿಕ ಆಶೀರ್ವಾದದೊಂದಿಗೆ ಪ್ರತಿಯೊಂದು ಸ್ಥಳವೂ ಸುಂದರ ಅನುಭವವಾಗಲಿ.",
   },
   hi: {
-    language: "भाषा",
+    language: "language",
     home: "होम",
     about: "हमारे बारे में",
     packages: "तीर्थ यात्रा पैकेज",
