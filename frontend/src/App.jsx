@@ -742,8 +742,8 @@ function LanguageSelect({ language, setLanguage, className = "" }) {
         onChange={(e) => setLanguage(e.target.value)}
         aria-label="Select website language"
       >
-        <option value="en">English</option>
         <option value="kn">ಕನ್ನಡ</option>
+        <option value="en">English</option>
         <option value="hi">हिन्दी</option>
       </select>
     </label>
@@ -1445,9 +1445,9 @@ function PublicWebsite() {
   const [language, setLanguageState] = useState(() => {
     try {
       const saved = localStorage.getItem("sgv-language");
-      return ["en", "kn", "hi"].includes(saved) ? saved : "en";
+      return ["kn", "en", "hi"].includes(saved) ? saved : "kn";
     } catch {
-      return "en";
+      return "kn";
     }
   });
   const t = translations[language];
