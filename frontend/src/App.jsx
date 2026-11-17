@@ -285,6 +285,13 @@ const translations = {
     selectStatus: "Select a package status to explore tours",
     backToStatuses: "Change Status",
     noStatusPackages: "No packages found in this category.",
+    allPackages: "All Packages",
+    pilgrimage: "Pilgrimage",
+    honeymoon: "Honeymoon",
+    family: "Family",
+    friendsGroup: "Friends & Group",
+    domestic: "Domestic",
+    customized: "Customized",
     packageDetails: "Tour Package Details",
     contactSGV: "Contact Our Travel Team",
     packageContact: "Package Contact Number",
@@ -410,6 +417,13 @@ const translations = {
     selectStatus: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್‌ಗಳನ್ನು ನೋಡಲು ಸ್ಥಿತಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
     backToStatuses: "ಸ್ಥಿತಿಯನ್ನು ಬದಲಾಯಿಸಿ",
     noStatusPackages: "ಈ ವಿಭಾಗದಲ್ಲಿ ಯಾವುದೇ ಪ್ಯಾಕೇಜ್‌ಗಳು ಲಭ್ಯವಿಲ್ಲ.",
+    allPackages: "ಎಲ್ಲಾ ಪ್ಯಾಕೇಜ್‌ಗಳು",
+    pilgrimage: "ತೀರ್ಥಯಾತ್ರೆ",
+    honeymoon: "ಹನಿಮೂನ್",
+    family: "ಕುಟುಂಬ",
+    friendsGroup: "ಸ್ನೇಹಿತರು ಮತ್ತು ಗುಂಪು",
+    domestic: "ದೇಶೀಯ ಪ್ರವಾಸ",
+    customized: "ವೈಯಕ್ತಿಕಗೊಳಿಸಿದ",
     packageDetails: "ಯಾತ್ರಾ ಪ್ಯಾಕೇಜ್ ವಿವರಗಳು",
     contactSGV: "ನಮ್ಮ ಪ್ರಯಾಣ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ",
     packageContact: "ಪ್ಯಾಕೇಜ್ ಸಂಪರ್ಕ ಸಂಖ್ಯೆ",
@@ -535,6 +549,13 @@ const translations = {
     selectStatus: "यात्रा पैकेज देखने के लिए स्थिति चुनें",
     backToStatuses: "स्थिति बदलें",
     noStatusPackages: "इस श्रेणी में कोई पैकेज नहीं मिला।",
+    allPackages: "सभी पैकेज",
+    pilgrimage: "तीर्थ यात्रा",
+    honeymoon: "हनीमून",
+    family: "परिवार",
+    friendsGroup: "दोस्त और समूह",
+    domestic: "घरेलू यात्रा",
+    customized: "कस्टमाइज़्ड",
     packageDetails: "यात्रा पैकेज का विवरण",
     contactSGV: "हमारी यात्रा टीम से संपर्क करें",
     packageContact: "पैकेज संपर्क नंबर",
@@ -633,6 +654,26 @@ function formatPrice(value, language) {
     "en-IN";
   return `₹${amount.toLocaleString(locale)}`;
 }
+function normalizePackageCategory(value) {
+  const raw = String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[–—-]/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+
+  if (!raw) return "uncategorized";
+  if (/pilgrimage|pilgrim|yatra|spiritual|religious|temple/.test(raw)) return "pilgrimage";
+  if (/honeymoon|couple/.test(raw)) return "honeymoon";
+  if (/family/.test(raw)) return "family";
+  if (/friends? and group|friend group|friends group|group tour/.test(raw)) return "friends_group";
+  if (/domestic|all india|india tour|within india/.test(raw)) return "domestic";
+  if (/custom|personalized|personalised|tailor made/.test(raw)) return "customized";
+  return raw.replace(/\s+/g, "_");
+}
+
 function normalizePackage(item, language) {
   const rawStatus = String(item.status || "upcoming")
     .trim()
@@ -652,17 +693,9 @@ function normalizePackage(item, language) {
     open: "upcoming",
     planned: "upcoming",
   };
-  const normalizedStatus =
-    statusAliases[rawStatus] || rawStatus;
-  const validStatuses = [
-    "completed",
-    "ongoing",
-    "next_trip",
-    "upcoming",
-  ];
-  const status = validStatuses.includes(normalizedStatus)
-    ? normalizedStatus
-    : "upcoming";
+  const normalizedStatus = statusAliases[rawStatus] || rawStatus;
+  const validStatuses = ["completed", "ongoing", "next_trip", "upcoming"];
+  const status = validStatuses.includes(normalizedStatus) ? normalizedStatus : "upcoming";
   const statusLabels = {
     upcoming: translations[language].upcoming,
     ongoing: translations[language].ongoing,
@@ -681,15 +714,16 @@ function normalizePackage(item, language) {
     id: String(item.id),
     name: item.name || translations[language].untitledPackage,
     location:
-      item.destination ||
-      item.location ||
-      translations[language].destinationNotSpecified,
+      item.destination || item.location || translations[language].destinationNotSpecified,
     duration: item.duration || translations[language].contactDetails,
     date: formatDate(item.travel_date || item.date, language),
     price: formatPrice(item.price, language),
     status: statusLabels[status],
     statusKey: status,
     statusClass: status.replaceAll("_", "-"),
+    categoryKey: normalizePackageCategory(
+      item.package_type || item.package_category || item.category || item.tour_type || item.type
+    ),
     image: mainImage,
     gallery: packageGallery,
     description: item.description || translations[language].contactDetails,
@@ -1404,6 +1438,7 @@ function PublicWebsite() {
   const [galleryLoading, setGalleryLoading] = useState(true);
   const [touchStartX, setTouchStartX] = useState(null);
   const [selectedPackageStatus, setSelectedPackageStatus] = useState(null);
+  const [selectedPackageCategory, setSelectedPackageCategory] = useState("all");
   // Google Sheets package data
   const [tours, setTours] = useState(packages);
   const [packagesLoading, setPackagesLoading] = useState(true);
@@ -1515,17 +1550,35 @@ function PublicWebsite() {
   const localizedTours = tours.map((tour) =>
     normalizePackage(tour, language)
   );
-  const filteredTours = selectedPackageStatus
-    ? localizedTours.filter(
-        (tour) => tour.statusKey === selectedPackageStatus
-      )
-    : [];
+  const packageCategories = [
+    { id: "all", label: t.allPackages },
+    { id: "pilgrimage", label: t.pilgrimage },
+    { id: "honeymoon", label: t.honeymoon },
+    { id: "family", label: t.family },
+    { id: "friends_group", label: t.friendsGroup },
+    { id: "domestic", label: t.domestic },
+    { id: "customized", label: t.customized },
+  ];
+  const isStatusCategory =
+    selectedPackageCategory === "all" || selectedPackageCategory === "pilgrimage";
+  const categoryTours = selectedPackageCategory === "all"
+    ? localizedTours
+    : localizedTours.filter((tour) => tour.categoryKey === selectedPackageCategory);
+  const filteredTours = isStatusCategory
+    ? selectedPackageStatus
+      ? categoryTours.filter((tour) => tour.statusKey === selectedPackageStatus)
+      : []
+    : categoryTours;
   const selectedStatusLabel = {
     completed: t.completed,
     ongoing: t.ongoing,
     next_trip: t.nextTripStatus,
     upcoming: t.upcoming,
   };
+  function selectPackageCategory(category) {
+    setSelectedPackageCategory(category);
+    setSelectedPackageStatus(null);
+  }
   function openBooking(selection = "") {
     const selectedValue =
       selection && typeof selection === "object"
@@ -1684,53 +1737,106 @@ function PublicWebsite() {
                 </div>
               ) : (
                 <>
-                  <PackageStatusSelector
-                    tours={localizedTours}
-                    selectedStatus={selectedPackageStatus}
-                    onSelect={setSelectedPackageStatus}
-                    language={language}
-                  />
-                  {selectedPackageStatus && (
-                    <div className="filtered-packages">
-                      <div className="filtered-packages-heading">
-                        <div>
-                          <span className="eyebrow">
-                            {t.exploreWithUs}
-                          </span>
-                          <h3>
-                            {selectedStatusLabel[selectedPackageStatus]}
-                          </h3>
-                        </div>
+                  <div
+                    className="package-category-filters"
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      justifyContent: "center",
+                      gap: "10px",
+                      margin: "0 auto 28px",
+                    }}
+                  >
+                    {packageCategories.map((category) => {
+                      const active = selectedPackageCategory === category.id;
+                      return (
                         <button
+                          key={category.id}
                           type="button"
-                          className="details-button"
-                          onClick={() => setSelectedPackageStatus(null)}
+                          onClick={() => selectPackageCategory(category.id)}
+                          aria-pressed={active}
+                          style={{
+                            border: active ? "1px solid #1b3c53" : "1px solid #d8e0e7",
+                            background: active ? "#1b3c53" : "#ffffff",
+                            color: active ? "#ffffff" : "#234c6a",
+                            borderRadius: "999px",
+                            padding: "11px 18px",
+                            fontWeight: 650,
+                            fontSize: "14px",
+                            cursor: "pointer",
+                            transition: "all 0.2s ease",
+                          }}
                         >
-                          {t.backToStatuses}
+                          {category.label}
                         </button>
-                      </div>
-                      {filteredTours.length > 0 ? (
-                        <div className="package-grid">
-                          {filteredTours.map((tour) => (
-                            <PackageCard
-                              key={tour.id}
-                              tour={tour}
-                              language={language}
-                              onDetails={setSelectedTour}
-                            />
-                          ))}
+                      );
+                    })}
+                  </div>
+
+                  {isStatusCategory ? (
+                    <>
+                      <PackageStatusSelector
+                        tours={categoryTours}
+                        selectedStatus={selectedPackageStatus}
+                        onSelect={setSelectedPackageStatus}
+                        language={language}
+                      />
+                      {selectedPackageStatus && (
+                        <div className="filtered-packages">
+                          <div className="filtered-packages-heading">
+                            <div>
+                              <span className="eyebrow">
+                                {selectedPackageCategory === "pilgrimage" ? t.pilgrimage : t.allPackages}
+                              </span>
+                              <h3>{selectedStatusLabel[selectedPackageStatus]}</h3>
+                            </div>
+                            <button
+                              type="button"
+                              className="details-button"
+                              onClick={() => setSelectedPackageStatus(null)}
+                            >
+                              {t.backToStatuses}
+                            </button>
+                          </div>
+                          {filteredTours.length > 0 ? (
+                            <div className="package-grid">
+                              {filteredTours.map((tour) => (
+                                <PackageCard
+                                  key={tour.id}
+                                  tour={tour}
+                                  language={language}
+                                  onDetails={setSelectedTour}
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="package-state">
+                              <p>{t.noStatusPackages}</p>
+                            </div>
+                          )}
                         </div>
+                      )}
+                      {!selectedPackageStatus && (
+                        <p className="status-selection-hint">{t.selectStatus}</p>
+                      )}
+                    </>
+                  ) : (
+                    <div className="package-grid">
+                      {filteredTours.length > 0 ? (
+                        filteredTours.map((tour) => (
+                          <PackageCard
+                            key={tour.id}
+                            tour={tour}
+                            language={language}
+                            onDetails={setSelectedTour}
+                          />
+                        ))
                       ) : (
                         <div className="package-state">
                           <p>{t.noStatusPackages}</p>
                         </div>
                       )}
                     </div>
-                  )}
-                  {!selectedPackageStatus && (
-                    <p className="status-selection-hint">
-                      {t.selectStatus}
-                    </p>
                   )}
                 </>
               )}

@@ -180,7 +180,6 @@ function parseGallery(value) {
 function getPackageImages(row) {
   const images = [];
 
-  // First image from the existing photo_url column.
   const mainImage = getValue(row, [
     "photo_url",
     "image",
@@ -193,7 +192,6 @@ function getPackageImages(row) {
     images.push(mainImage);
   }
 
-  // Existing gallery/images columns.
   const galleryValue = getValue(row, [
     "gallery",
     "images",
@@ -202,7 +200,6 @@ function getPackageImages(row) {
 
   images.push(...parseGallery(galleryValue));
 
-  // Automatically find numbered photo columns.
   const numberedPhotoColumns = Object.entries(row)
     .map(([key, value]) => {
       const match = key.match(
@@ -225,7 +222,6 @@ function getPackageImages(row) {
     images.push(photo.url);
   });
 
-  // Remove duplicate URLs and empty values.
   return [...new Set(images.filter(Boolean))];
 }
 
@@ -235,7 +231,6 @@ function getPackageImages(row) {
 
 function mapSheetPackage(row, index) {
   const gallery = getPackageImages(row);
-
   const image = gallery[0] || "";
 
   return {
@@ -271,7 +266,16 @@ function mapSheetPackage(row, index) {
       ])
     ),
 
-    // First image for existing package card compatibility.
+    // Package category from Google Sheets.
+    package_type: getValue(row, [
+      "package_type",
+      "package_category",
+      "category",
+      "tour_type",
+      "type",
+    ]),
+
+    // First image for package card.
     image,
 
     // All images for package gallery.
