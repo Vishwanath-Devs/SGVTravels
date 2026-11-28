@@ -2149,7 +2149,7 @@ function PublicWebsite() {
               </div>
             </section>
             {/* GOOGLE REVIEWS */}
-            <GoogleReviews />
+            <GoogleReviews language={language} />
             {/* BOOKING */}
             <Booking
               selectedTour={bookingTour}
@@ -2321,7 +2321,41 @@ function PublicWebsite() {
 /* =========================================
    GOOGLE REVIEWS
 ========================================= */
-function GoogleReviews() {
+function GoogleReviews({ language = "kn" }) {
+  const reviewText = {
+    kn: {
+      eyebrow: "ಗ್ರಾಹಕರ ಅನುಭವಗಳು",
+      title: "ನಮ್ಮ ಪ್ರಯಾಣಿಕರು ಏನು ಹೇಳುತ್ತಾರೆ",
+      description: "ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ನಮಗೆ ಬಹಳ ಮುಖ್ಯ. ನಮ್ಮ Google Business Profile ನಲ್ಲಿರುವ ನೈಜ ಗ್ರಾಹಕರ ಅನುಭವಗಳು ಮತ್ತು ವಿಮರ್ಶೆಗಳನ್ನು ನೋಡಿ.",
+      fallbackTitle: "ನಮ್ಮ ಗ್ರಾಹಕರ ವಿಮರ್ಶೆಗಳನ್ನು ಓದಿ",
+      fallbackDescription: "SGV TRAVELS ಜೊತೆಗಿನ ಪ್ರಯಾಣದ ಅನುಭವಗಳ ಕುರಿತು ಗ್ರಾಹಕರ ರೇಟಿಂಗ್ ಮತ್ತು ಅಭಿಪ್ರಾಯಗಳನ್ನು ನೋಡಲು ನಮ್ಮ Google Business Profile ಗೆ ಭೇಟಿ ನೀಡಿ.",
+      button: "Google ವಿಮರ್ಶೆಗಳನ್ನು ನೋಡಿ",
+    },
+    en: {
+      eyebrow: "CUSTOMER EXPERIENCES",
+      title: "What Our Travellers Say",
+      description: "Your feedback means a lot to us. Read genuine customer experiences and reviews on our Google Business Profile.",
+      fallbackTitle: "Read our customer reviews",
+      fallbackDescription: "Visit our Google Business Profile to see customer ratings and feedback about their travel experiences with SGV TRAVELS.",
+      button: "View Google Reviews",
+    },
+    hi: {
+      eyebrow: "ग्राहकों के अनुभव",
+      title: "हमारे यात्री क्या कहते हैं",
+      description: "आपकी प्रतिक्रिया हमारे लिए बहुत मायने रखती है। हमारी Google Business Profile पर ग्राहकों के वास्तविक अनुभव और समीक्षाएँ पढ़ें।",
+      fallbackTitle: "हमारे ग्राहकों की समीक्षाएँ पढ़ें",
+      fallbackDescription: "SGV TRAVELS के साथ यात्रा के अनुभवों पर ग्राहकों की रेटिंग और प्रतिक्रिया देखने के लिए हमारी Google Business Profile पर जाएँ।",
+      button: "Google समीक्षाएँ देखें",
+    },
+  }[language] || {
+    eyebrow: "ಗ್ರಾಹಕರ ಅನುಭವಗಳು",
+    title: "ನಮ್ಮ ಪ್ರಯಾಣಿಕರು ಏನು ಹೇಳುತ್ತಾರೆ",
+    description: "ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ನಮಗೆ ಬಹಳ ಮುಖ್ಯ. ನಮ್ಮ Google Business Profile ನಲ್ಲಿರುವ ನೈಜ ಗ್ರಾಹಕರ ಅನುಭವಗಳು ಮತ್ತು ವಿಮರ್ಶೆಗಳನ್ನು ನೋಡಿ.",
+    fallbackTitle: "ನಮ್ಮ ಗ್ರಾಹಕರ ವಿಮರ್ಶೆಗಳನ್ನು ಓದಿ",
+    fallbackDescription: "SGV TRAVELS ಜೊತೆಗಿನ ಪ್ರಯಾಣದ ಅನುಭವಗಳ ಕುರಿತು ಗ್ರಾಹಕರ ರೇಟಿಂಗ್ ಮತ್ತು ಅಭಿಪ್ರಾಯಗಳನ್ನು ನೋಡಲು ನಮ್ಮ Google Business Profile ಗೆ ಭೇಟಿ ನೀಡಿ.",
+    button: "Google ವಿಮರ್ಶೆಗಳನ್ನು ನೋಡಿ",
+  };
+
   const hasWidget =
     ELFSIGHT_REVIEWS_WIDGET_ID &&
     ELFSIGHT_REVIEWS_WIDGET_ID !== "PASTE_YOUR_ELFSIGHT_WIDGET_ID_HERE";
@@ -2355,7 +2389,7 @@ function GoogleReviews() {
           textAlign: "center",
         }}
       >
-        <span className="eyebrow">CUSTOMER EXPERIENCES</span>
+        <span className="eyebrow">{reviewText.eyebrow}</span>
         <h2
           style={{
             color: "#1b3c53",
@@ -2363,7 +2397,7 @@ function GoogleReviews() {
             margin: "10px 0 12px",
           }}
         >
-          What Our Travellers Say
+          {reviewText.title}
         </h2>
         <p
           style={{
@@ -2373,8 +2407,7 @@ function GoogleReviews() {
             lineHeight: 1.7,
           }}
         >
-          Your feedback means a lot to us. Read genuine customer experiences
-          and reviews on our Google Business Profile.
+          {reviewText.description}
         </p>
 
         {hasWidget ? (
@@ -2407,11 +2440,10 @@ function GoogleReviews() {
               Google
             </div>
             <h3 style={{ color: "#1b3c53", margin: "0 0 8px" }}>
-              Read our customer reviews
+              {reviewText.fallbackTitle}
             </h3>
             <p style={{ color: "#64748b", lineHeight: 1.65, margin: "0 0 20px" }}>
-              Visit our Google Business Profile to see customer ratings and
-              feedback about their travel experiences with SGV TRAVELS.
+              {reviewText.fallbackDescription}
             </p>
             <a
               href={GOOGLE_BUSINESS_PROFILE_URL}
@@ -2430,7 +2462,7 @@ function GoogleReviews() {
                 fontWeight: 650,
               }}
             >
-              View Google Reviews <ArrowUpRight size={17} />
+              {reviewText.button} <ArrowUpRight size={17} />
             </a>
           </div>
         )}
