@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   TrainFront,
   BusFront,
+  Plane,
   X,
   ChevronLeft,
   ChevronRight,
@@ -26,6 +27,14 @@ import logo from "./img/logo.png";
 const TRAVEL_CONTACT_NUMBER = "9353720254";
 const COMPANY_NAME = "SRI GURU VISHWANATHESHWARA TRAVELS";
 const INSTAGRAM_URL = "https://www.instagram.com/vishwa_tours.54?psln=bzU5a3A5cGszN3No";
+
+/* =========================================
+   GOOGLE REVIEWS CONFIGURATION
+========================================= */
+// Create a Google Reviews widget with Elfsight, then paste only its widget ID here.
+// Example format: 12345678-1234-1234-1234-123456789abc
+const ELFSIGHT_REVIEWS_WIDGET_ID = "PASTE_YOUR_ELFSIGHT_WIDGET_ID_HERE";
+const GOOGLE_BUSINESS_PROFILE_URL = "https://maps.app.goo.gl/AiFoemXdRYBngaW3A?g_st=ac";
 /* =========================================
    GOOGLE SHEETS GALLERY CONFIGURATION
 ========================================= */
@@ -315,6 +324,23 @@ const translations = {
     footerBlessing: "May the blessings of the Divine guide every journey.",
     welcomeSubtitle: "A trusted companion for your sacred journeys.",
     devotionalLine: "With divine blessings, every destination becomes a beautiful experience.",
+    flightBooking: "Flight Booking Assistance",
+    flightDescription: "Planning to travel by air? Share your route and travel details. Our team will contact you to assist with flight options and booking enquiries.",
+    flightService: "Flight Booking Assistance",
+    fromCity: "From (Departure City)",
+    toCity: "To (Destination City)",
+    departureDate: "Departure Date",
+    tripType: "Trip Type",
+    oneWay: "One Way",
+    roundTrip: "Round Trip",
+    returnDate: "Return Date",
+    travelClass: "Travel Class",
+    economy: "Economy",
+    premiumEconomy: "Premium Economy",
+    business: "Business",
+    firstClass: "First Class",
+    flightDetails: "Enter your flight travel details.",
+    chooseTripType: "Select trip type",
   },
   kn: {
     language: "language",
@@ -447,6 +473,23 @@ const translations = {
     footerBlessing: "ನಿಮ್ಮ ಪ್ರತಿಯೊಂದು ಪ್ರಯಾಣಕ್ಕೂ ದೇವರ ಆಶೀರ್ವಾದ ಇರಲಿ.",
     welcomeSubtitle: "ನಿಮ್ಮ ಪವಿತ್ರ ಯಾತ್ರೆಯ ನಂಬಿಕೆಯ ಸಂಗಾತಿ.",
     devotionalLine: "ದೈವಿಕ ಆಶೀರ್ವಾದದೊಂದಿಗೆ ಪ್ರತಿಯೊಂದು ಸ್ಥಳವೂ ಸುಂದರ ಅನುಭವವಾಗಲಿ.",
+    flightBooking: "ವಿಮಾನ ಪ್ರಯಾಣ ಸಹಾಯ",
+    flightDescription: "ವಿಮಾನದಲ್ಲಿ ಪ್ರಯಾಣಿಸಲು ಯೋಜಿಸುತ್ತಿದ್ದೀರಾ? ನಿಮ್ಮ ಪ್ರಯಾಣದ ವಿವರಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಿ. ವಿಮಾನ ಆಯ್ಕೆಗಳು ಮತ್ತು ಬುಕ್ಕಿಂಗ್ ವಿಚಾರಣೆಗಾಗಿ ನಮ್ಮ ತಂಡ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತದೆ.",
+    flightService: "ವಿಮಾನ ಬುಕ್ಕಿಂಗ್ ಸಹಾಯ",
+    fromCity: "ಎಲ್ಲಿಂದ (ನಿರ್ಗಮನ ನಗರ)",
+    toCity: "ಎಲ್ಲಿಗೆ (ಗಮ್ಯಸ್ಥಾನ ನಗರ)",
+    departureDate: "ನಿರ್ಗಮನ ದಿನಾಂಕ",
+    tripType: "ಪ್ರಯಾಣದ ವಿಧ",
+    oneWay: "ಒಂದು ಮಾರ್ಗ",
+    roundTrip: "ಹೋಗಿ ಬರುವ ಪ್ರಯಾಣ",
+    returnDate: "ಹಿಂತಿರುಗುವ ದಿನಾಂಕ",
+    travelClass: "ಪ್ರಯಾಣದ ವರ್ಗ",
+    economy: "ಎಕಾನಮಿ",
+    premiumEconomy: "ಪ್ರೀಮಿಯಂ ಎಕಾನಮಿ",
+    business: "ಬಿಸಿನೆಸ್",
+    firstClass: "ಫಸ್ಟ್ ಕ್ಲಾಸ್",
+    flightDetails: "ನಿಮ್ಮ ವಿಮಾನ ಪ್ರಯಾಣದ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ.",
+    chooseTripType: "ಪ್ರಯಾಣದ ವಿಧವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
   },
   hi: {
     language: "language",
@@ -579,6 +622,23 @@ const translations = {
     footerBlessing: "आपकी हर यात्रा ईश्वर के आशीर्वाद से धन्य हो।",
     welcomeSubtitle: "आपकी पवित्र यात्रा का विश्वसनीय साथी।",
     devotionalLine: "ईश्वर के आशीर्वाद से हर स्थान एक सुंदर अनुभव बने।",
+    flightBooking: "फ़्लाइट बुकिंग सहायता",
+    flightDescription: "क्या आप हवाई यात्रा की योजना बना रहे हैं? अपनी यात्रा का विवरण साझा करें। फ़्लाइट विकल्पों और बुकिंग पूछताछ में सहायता के लिए हमारी टीम आपसे संपर्क करेगी।",
+    flightService: "फ़्लाइट बुकिंग सहायता",
+    fromCity: "कहाँ से (प्रस्थान शहर)",
+    toCity: "कहाँ तक (गंतव्य शहर)",
+    departureDate: "प्रस्थान की तारीख",
+    tripType: "यात्रा का प्रकार",
+    oneWay: "एक तरफ़",
+    roundTrip: "आना-जाना",
+    returnDate: "वापसी की तारीख",
+    travelClass: "यात्रा श्रेणी",
+    economy: "इकोनॉमी",
+    premiumEconomy: "प्रीमियम इकोनॉमी",
+    business: "बिज़नेस",
+    firstClass: "फर्स्ट क्लास",
+    flightDetails: "अपनी फ़्लाइट यात्रा का विवरण दर्ज करें।",
+    chooseTripType: "यात्रा का प्रकार चुनें",
   },
 };
 /* =========================================
@@ -1182,6 +1242,12 @@ function Booking({ selectedTour, tours, language }) {
     phone: "",
     tour: selectedTour || "",
     travellers: "1",
+    fromCity: "",
+    toCity: "",
+    departureDate: "",
+    tripType: "one-way",
+    returnDate: "",
+    travelClass: "economy",
     message: "",
   });
   const [error, setError] = useState("");
@@ -1202,11 +1268,26 @@ function Booking({ selectedTour, tours, language }) {
   function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    if (form.tour === "service:flight") {
+      if (!form.fromCity.trim() || !form.toCity.trim()) {
+        setError("Please enter both departure and destination cities.");
+        return;
+      }
+      if (form.fromCity.trim().toLowerCase() === form.toCity.trim().toLowerCase()) {
+        setError("Departure and destination cities must be different.");
+        return;
+      }
+      if (form.tripType === "round-trip" && (!form.returnDate || form.returnDate < form.departureDate)) {
+        setError("Please choose a return date on or after the departure date.");
+        return;
+      }
+    }
     const selectedPackage = tours.find(
       (tour) => String(tour.id) === String(form.tour)
     );
     const serviceLabels = {
       "service:bus-train": t.busTrainService,
+      "service:flight": t.flightService,
       other: t.other,
     };
     const selectedDescription = selectedPackage
@@ -1220,6 +1301,14 @@ function Booking({ selectedTour, tours, language }) {
       `Name: ${form.name.trim()}`,
       `Phone: ${form.phone.trim()}`,
       `Tour / Service: ${selectedDescription}`,
+      ...(form.tour === "service:flight" ? [
+        `From: ${form.fromCity.trim()}`,
+        `To: ${form.toCity.trim()}`,
+        `Departure date: ${form.departureDate}`,
+        `Trip type: ${form.tripType === "round-trip" ? t.roundTrip : t.oneWay}`,
+        ...(form.tripType === "round-trip" && form.returnDate ? [`Return date: ${form.returnDate}`] : []),
+        `Travel class: ${form.travelClass}`,
+      ] : []),
       `Number of travellers: ${form.travellers}`,
       form.message.trim() ? `Message: ${form.message.trim()}` : "",
     ]
@@ -1291,9 +1380,79 @@ function Booking({ selectedTour, tours, language }) {
               </option>
             ))}
             <option value="service:bus-train">{t.busTrain}</option>
+            <option value="service:flight">{t.flightService}</option>
             <option value="other">{t.otherEnquiry}</option>
           </select>
         </label>
+        {form.tour === "service:flight" && (
+          <>
+            <p className="form-note">{t.flightDetails}</p>
+            <label>
+              {t.fromCity}
+              <input
+                name="fromCity"
+                value={form.fromCity}
+                onChange={updateField}
+                placeholder="e.g. Bengaluru"
+                minLength={2}
+                maxLength={100}
+                required
+              />
+            </label>
+            <label>
+              {t.toCity}
+              <input
+                name="toCity"
+                value={form.toCity}
+                onChange={updateField}
+                placeholder="e.g. Delhi"
+                minLength={2}
+                maxLength={100}
+                required
+              />
+            </label>
+            <label>
+              {t.departureDate}
+              <input
+                name="departureDate"
+                type="date"
+                min={new Date().toISOString().split("T")[0]}
+                value={form.departureDate}
+                onChange={updateField}
+                required
+              />
+            </label>
+            <label>
+              {t.tripType}
+              <select name="tripType" value={form.tripType} onChange={updateField}>
+                <option value="one-way">{t.oneWay}</option>
+                <option value="round-trip">{t.roundTrip}</option>
+              </select>
+            </label>
+            {form.tripType === "round-trip" && (
+              <label>
+                {t.returnDate}
+                <input
+                  name="returnDate"
+                  type="date"
+                  min={form.departureDate || new Date().toISOString().split("T")[0]}
+                  value={form.returnDate}
+                  onChange={updateField}
+                  required
+                />
+              </label>
+            )}
+            <label>
+              {t.travelClass}
+              <select name="travelClass" value={form.travelClass} onChange={updateField}>
+                <option value="economy">{t.economy}</option>
+                <option value="premium-economy">{t.premiumEconomy}</option>
+                <option value="business">{t.business}</option>
+                <option value="first-class">{t.firstClass}</option>
+              </select>
+            </label>
+          </>
+        )}
         <label>
           {t.travellers}
           <input
@@ -1923,6 +2082,32 @@ function PublicWebsite() {
                     </button>
                   </div>
                 </article>
+                <article className="service-card">
+                  <div className="service-icon">
+                    <Plane size={28} />
+                  </div>
+                  <h3>{t.flightBooking}</h3>
+                  <p>{t.flightDescription}</p>
+                  <div className="service-actions">
+                    <a
+                      href={`tel:${safeTravelPhone}`}
+                      className="service-call-button"
+                    >
+                      <span className="call-icon-box">
+                        <Phone size={19} />
+                      </span>
+                      <span>{t.callNow}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => openBooking("service:flight")}
+                      className="service-enquiry-button"
+                    >
+                      {t.sendAnEnquiry}
+                      <ArrowRight size={17} />
+                    </button>
+                  </div>
+                </article>
               </div>
               <p className="demo-note">{t.transportNote}</p>
             </section>
@@ -1963,6 +2148,8 @@ function PublicWebsite() {
                 </button>
               </div>
             </section>
+            {/* GOOGLE REVIEWS */}
+            <GoogleReviews />
             {/* BOOKING */}
             <Booking
               selectedTour={bookingTour}
@@ -2130,6 +2317,128 @@ function PublicWebsite() {
     </>
   );
 }
+
+/* =========================================
+   GOOGLE REVIEWS
+========================================= */
+function GoogleReviews() {
+  const hasWidget =
+    ELFSIGHT_REVIEWS_WIDGET_ID &&
+    ELFSIGHT_REVIEWS_WIDGET_ID !== "PASTE_YOUR_ELFSIGHT_WIDGET_ID_HERE";
+
+  useEffect(() => {
+    if (!hasWidget) return;
+
+    const scriptId = "elfsight-platform-script";
+    if (document.getElementById(scriptId)) return;
+
+    const script = document.createElement("script");
+    script.id = scriptId;
+    script.src = "https://static.elfsight.com/platform/platform.js";
+    script.async = true;
+    document.body.appendChild(script);
+  }, [hasWidget]);
+
+  return (
+    <section
+      className="section"
+      id="reviews"
+      style={{
+        padding: "clamp(56px, 7vw, 88px) 5%",
+        background: "#f7f9fb",
+      }}
+    >
+      <div
+        style={{
+          width: "min(100%, 1180px)",
+          margin: "0 auto",
+          textAlign: "center",
+        }}
+      >
+        <span className="eyebrow">CUSTOMER EXPERIENCES</span>
+        <h2
+          style={{
+            color: "#1b3c53",
+            fontSize: "clamp(1.8rem, 4vw, 2.7rem)",
+            margin: "10px 0 12px",
+          }}
+        >
+          What Our Travellers Say
+        </h2>
+        <p
+          style={{
+            maxWidth: "680px",
+            margin: "0 auto 30px",
+            color: "#64748b",
+            lineHeight: 1.7,
+          }}
+        >
+          Your feedback means a lot to us. Read genuine customer experiences
+          and reviews on our Google Business Profile.
+        </p>
+
+        {hasWidget ? (
+          <div
+            className={`elfsight-app-${ELFSIGHT_REVIEWS_WIDGET_ID}`}
+            data-elfsight-app-lazy
+          />
+        ) : (
+          <div
+            style={{
+              maxWidth: "760px",
+              margin: "0 auto",
+              padding: "30px 24px",
+              background: "#ffffff",
+              border: "1px solid #e3e9ef",
+              borderRadius: "16px",
+              boxShadow: "0 8px 28px rgba(27, 60, 83, 0.06)",
+            }}
+          >
+            <div
+              aria-label="Google"
+              style={{
+                fontSize: "30px",
+                fontWeight: 750,
+                letterSpacing: "-1px",
+                color: "#4285F4",
+                marginBottom: "8px",
+              }}
+            >
+              Google
+            </div>
+            <h3 style={{ color: "#1b3c53", margin: "0 0 8px" }}>
+              Read our customer reviews
+            </h3>
+            <p style={{ color: "#64748b", lineHeight: 1.65, margin: "0 0 20px" }}>
+              Visit our Google Business Profile to see customer ratings and
+              feedback about their travel experiences with SGV TRAVELS.
+            </p>
+            <a
+              href={GOOGLE_BUSINESS_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "9px",
+                padding: "12px 20px",
+                borderRadius: "8px",
+                background: "#1b3c53",
+                color: "#ffffff",
+                textDecoration: "none",
+                fontWeight: 650,
+              }}
+            >
+              View Google Reviews <ArrowUpRight size={17} />
+            </a>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /* =========================================
    APPLICATION ENTRY
 ========================================= */
