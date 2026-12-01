@@ -34,7 +34,7 @@ const INSTAGRAM_URL = "https://www.instagram.com/vishwa_tours.54?psln=bzU5a3A5cG
 // Create a Google Reviews widget with Elfsight, then paste only its widget ID here.
 // Example format: 12345678-1234-1234-1234-123456789abc
 const ELFSIGHT_REVIEWS_WIDGET_ID = "PASTE_YOUR_ELFSIGHT_WIDGET_ID_HERE";
-const GOOGLE_BUSINESS_PROFILE_URL = "https://maps.app.goo.gl/AiFoemXdRYBngaW3A?g_st=ac";
+const GOOGLE_BUSINESS_PROFILE_URL = "https://share.google/6C5yNUm2byr9LgaC7";
 /* =========================================
    GOOGLE SHEETS GALLERY CONFIGURATION
 ========================================= */
